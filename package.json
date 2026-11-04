@@ -1,0 +1,58 @@
+{
+    "name": "editor",
+    "version": "0.0.0",
+    "scripts": {
+        "ng": "ng",
+        "start": "ng serve",
+        "build": "ng build",
+        "watch": "ng build --watch --configuration development",
+        "test": "ng test",
+        "lint": "npm run lint:styles && eslint \"src/**/*.{ts,html}\"",
+        "lint:styles": "stylelint \"src/**/*.css\""
+    },
+    "private": true,
+    "prettier": {
+        "printWidth": 120,
+        "tabWidth": 4,
+        "singleQuote": false,
+        "overrides": [
+            {
+                "files": "*.html",
+                "options": {
+                    "parser": "angular"
+                }
+            },
+            {
+                "files": "*.css",
+                "options": {
+                    "parser": "css"
+                }
+            }
+        ]
+    },
+    "packageManager": "npm@10.9.4",
+    "dependencies": {
+        "@angular/common": "^21.1.0",
+        "@angular/compiler": "^21.1.0",
+        "@angular/core": "^21.1.0",
+        "@angular/forms": "^21.1.0",
+        "@angular/platform-browser": "^21.1.0",
+        "@angular/router": "^21.1.0",
+        "rxjs": "~7.8.0",
+        "tslib": "^2.3.0"
+    },
+    "devDependencies": {
+        "@angular/build": "^21.1.3",
+        "@angular/cli": "^21.1.3",
+        "@angular/compiler-cli": "^21.1.0",
+        "@typescript-eslint/parser": "^8.55.0",
+        "angular-eslint": "^19.8.1",
+        "eslint": "^9.39.2",
+        "jsdom": "^27.1.0",
+        "stylelint": "^17.16.0",
+        "stylelint-config-recess-order": "^7.10.2",
+        "stylelint-config-standard": "^40.0.0",
+        "typescript": "~5.9.2",
+        "vitest": "^4.0.8"
+    }
+}
