@@ -1,0 +1,907 @@
+<aside class="inspector">
+  <!-- When a Node is selected -->
+  @if (selectedNode(); as node) {
+    <div class="inspector-header">
+      <div class="header-top">
+        <span class="type-pill" [attr.data-type]="node.type">{{ node.type }}</span>
+        <span class="node-id">#{{ node.id }}</span>
+      </div>
+      <input
+        class="node-name-input"
+        type="text"
+        [(ngModel)]="node.name"
+        (ngModelChange)="onParamChange()"
+        placeholder="Назва елемента"
+      />
+    </div>
+
+    <div class="inspector-content">
+      <!-- CREATE / GENERATOR PARAMETERS -->
+      @if (node.type === 'Create') {
+        <div class="param-section">
+          <span class="section-title">Параметри вхідного потоку</span>
+
+          <div class="form-row">
+            <label>Закон розподілу</label>
+            <select
+              [(ngModel)]="node.params['distribution']"
+              (ngModelChange)="onParamChange()"
+            >
+              <option value="exp">Експоненційний (Exp)</option>
+              <option value="unif">Рівномірний (Unif)</option>
+              <option value="norm">Нормальний (Norm)</option>
+              <option value="lnorm">Логнормальний (Lnorm)</option>
+              <option value="erlang">Ерланга (Erlang-k)</option>
+              <option value="const">Константа (Const)</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label>Середній інтервал прибуття (t<sub>0</sub>)</label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              [(ngModel)]="node.params['delayMean']"
+              (ngModelChange)="onParamChange()"
+            />
+          </div>
+
+          @if (node.params['distribution'] === 'erlang') {
+            <div class="form-row">
+              <label>Порядок Ерланга (k)</label>
+              <input
+                type="number"
+                step="1"
+                min="1"
+                max="20"
+                [(ngModel)]="node.params['erlangK']"
+                (ngModelChange)="onParamChange()"
+              />
+            </div>
+          }
+
+          @if (node.params['distribution'] === 'norm' || node.params['distribution'] === 'unif' || node.params['distribution'] === 'lnorm') {
+            <div class="form-row">
+              <label>Відхилення (&sigma; / dev)</label>
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                [(ngModel)]="node.params['delayDev']"
+                (ngModelChange)="onParamChange()"
+              />
+            </div>
+          }
+
+          <div class="form-row">
+            <label>Початкова затримка (t<sub>start</sub>)</label>
+            <input
+              type="number"
+              step="0.05"
+              min="0"
+              [(ngModel)]="node.params['initialDelay']"
+              (ngModelChange)="onParamChange()"
+              placeholder="0.0 = за замовчуванням"
+            />
+          </div>
+
+          <div class="form-row">
+            <label>Мітка типу заявки</label>
+            <input
+              type="text"
+              [(ngModel)]="node.params['entityTypeLabel']"
+              (ngModelChange)="onParamChange()"
+            />
+          </div>
+
+          <div class="form-row">
+            <label>Ліміт генерації (0 = &infin;)</label>
+            <input
+              type="number"
+              min="0"
+              [(ngModel)]="node.params['maxQuantity']"
+              (ngModelChange)="onParamChange()"
+            />
+          </div>
+
+          <div class="form-row">
+            <label>При блокуванні всіх виходів</label>
+            <select
+              [ngModel]="node.params['allRoutesBlockedPolicy'] || 'DROP'"
+              (ngModelChange)="node.params['allRoutesBlockedPolicy'] = $event; onParamChange()"
+            >
+              <option value="DROP">Відмова (DROP)</option>
+              <option value="BLOCK">Пауза генерації до відкриття (BLOCK)</option>
+            </select>
+          </div>
+
+          <!-- Multi-type distribution -->
+          <div class="sub-section-header">
+            <span>Розподіл типів</span>
+            <button class="btn-tiny" (click)="addTypeDistributionEntry()">+ Додати тип</button>
+          </div>
+          @if (getTypeDistributions().length > 0) {
+            <div class="routes-config">
+              @for (item of getTypeDistributions(); track $index) {
+                <div class="route-item">
+                  <span class="route-target">Тип #{{ item.typeId }}</span>
+                  <div class="route-prob-input">
+                    <input
+                      type="number"
+                      step="0.05"
+                      min="0"
+                      max="1.0"
+                      [(ngModel)]="item.probability"
+                      (ngModelChange)="onParamChange()"
+                    />
+                    <button class="btn-remove-icon" (click)="removeTypeDistributionEntry($index)">&times;</button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Outgoing Routing (Create) -->
+          @if (outgoingEdges().length > 1) {
+            <div class="sub-section-header">
+              <span>Вихідні маршрути та розгалуження</span>
+            </div>
+
+            <div class="form-row">
+              <label>Стратегія маршрутизації</label>
+              <select
+                [(ngModel)]="node.params['routingStrategy']"
+                (ngModelChange)="onParamChange()"
+              >
+                <option value="PROBABILISTIC">Ймовірнісна (&sum; p = 1.0)</option>
+                <option value="SHORTEST_QUEUE">Найкоротша черга (Min Q)</option>
+                <option value="PRIORITY_CONDITION">Пріоритет / Насичення буфера</option>
+              </select>
+            </div>
+
+            @if (!node.params['routingStrategy'] || node.params['routingStrategy'] === 'PROBABILISTIC') {
+              <div class="routes-config">
+                <div class="routes-header">
+                  <span>Розподіл ймовірностей</span>
+                  <span
+                    class="sum-badge"
+                    [class.valid]="outgoingProbabilitiesSum() >= 0.999 && outgoingProbabilitiesSum() <= 1.001"
+                    [class.invalid]="outgoingProbabilitiesSum() < 0.999 || outgoingProbabilitiesSum() > 1.001"
+                  >
+                    &sum; = {{ outgoingProbabilitiesSum().toFixed(2) }}
+                  </span>
+                </div>
+
+                @for (edge of outgoingEdges(); track edge.id) {
+                  <div class="route-item">
+                    <span class="route-target">&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span>
+                    <div class="route-prob-input">
+                      @if (hasEdgeBlockingRule(edge)) {
+                        <button
+                          class="btn-tiny badge-block"
+                          (click)="selectEdgeFromNodeList(edge)"
+                          title="Налаштовано блокування маршруту B(S, t)"
+                        >
+                          B
+                        </button>
+                      }
+                      <label>p:</label>
+                      <input
+                        type="number"
+                        step="0.05"
+                        min="0"
+                        max="1.0"
+                        [(ngModel)]="edge.probability"
+                        (ngModelChange)="onEdgeParamChange(edge)"
+                      />
+                    </div>
+                  </div>
+                }
+
+                @if (outgoingEdges().length > 1 && (outgoingProbabilitiesSum() < 0.999 || outgoingProbabilitiesSum() > 1.001)) {
+                  <button class="btn-normalize" (click)="onNormalizeProbabilities()">
+                    Нормалізувати ймовірності до 1.0
+                  </button>
+                }
+              </div>
+            } @else if (node.params['routingStrategy'] === 'SHORTEST_QUEUE') {
+              <div class="routes-info-box">
+                <span class="info-label">Режим найкоротшої черги</span>
+                <p class="section-desc">
+                  Заявка автоматично спрямовується до наступної СМО з найменшою чергою Q(t).
+                </p>
+              </div>
+            } @else if (node.params['routingStrategy'] === 'PRIORITY_CONDITION') {
+              <div class="routes-config">
+                <div class="routes-header">
+                  <span>Пріоритетний вибір (за насиченням)</span>
+                </div>
+                @for (edge of outgoingEdges(); track edge.id) {
+                  <div class="route-item">
+                    <span class="route-target">&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span>
+                    <div class="route-prob-input">
+                      <label>prio:</label>
+                      <input
+                        type="number"
+                        step="1"
+                        min="1"
+                        [(ngModel)]="edge.priority"
+                        (ngModelChange)="onEdgeParamChange(edge)"
+                      />
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+
+      <!-- QUEUE / BUFFER PARAMETERS -->
+      @if (node.type === 'Queue') {
+        <div class="param-section">
+          <span class="section-title">Параметри накопичувача (Черга)</span>
+
+          <div class="form-row">
+            <label>Обмеження місткості (maxqueue)</label>
+            <div class="buffer-capacity-control">
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  [checked]="isBufferUnbounded(node.params['maxqueue'])"
+                  (change)="onBufferUnboundedToggle($any($event.target).checked)"
+                />
+                <span>Необмежена (&infin;)</span>
+              </label>
+
+              @if (!isBufferUnbounded(node.params['maxqueue'])) {
+                <input
+                  class="small-input"
+                  type="number"
+                  min="1"
+                  [(ngModel)]="node.params['maxqueue']"
+                  (ngModelChange)="onParamChange()"
+                  placeholder="Limit"
+                />
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label>Дисципліна обслуговування</label>
+            <select
+              [(ngModel)]="node.params['queueDiscipline']"
+              (ngModelChange)="onParamChange()"
+            >
+              <option value="FIFO">FIFO (Перший прийшов — перший пішов)</option>
+              <option value="LIFO">LIFO (Стек / Останній прийшов)</option>
+              <option value="PRIORITY">PRIORITY (За пріоритетом транзакції)</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label>Початкова довжина черги (Q(0))</label>
+            <input
+              type="number"
+              min="0"
+              [(ngModel)]="node.params['initialQueueCount']"
+              (ngModelChange)="onParamChange()"
+            />
+          </div>
+
+          <!-- Jockeying -->
+          <div class="form-row">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="node.params['enableJockeying']"
+                (ngModelChange)="onParamChange()"
+              />
+              <span>Перехід між чергами (|Q1-Q2| &ge; 2)</span>
+            </label>
+          </div>
+
+          @if (node.params['enableJockeying']) {
+            <div class="form-row">
+              <label>Цільова черга для переходу</label>
+              <select
+                [(ngModel)]="node.params['jockeyingTargetNodeId']"
+                (ngModelChange)="onParamChange()"
+              >
+                <option [ngValue]="undefined">-- Оберіть чергу --</option>
+                @for (q of otherQueueNodes(); track q.id) {
+                  <option [value]="q.id">{{ q.name }} (#{{ q.id }})</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- PROCESS / QUEUEING SERVER PARAMETERS -->
+      @if (node.type === 'Process') {
+        <div class="param-section">
+          <span class="section-title">Параметри вузла обслуговування (СМО)</span>
+
+          <div class="form-row">
+            <label>Кількість каналів (m)</label>
+            <input
+              type="number"
+              min="1"
+              max="64"
+              [(ngModel)]="node.params['channelsCount']"
+              (ngModelChange)="onParamChange()"
+            />
+          </div>
+
+          @if (getNodeChannelsCount(node) > 1) {
+            <div class="form-row">
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="node.params['groupChannelsVisual']"
+                  (ngModelChange)="onParamChange()"
+                />
+                <span>Згрупувати пристрої (1 коло m={{ node.params['channelsCount'] }})</span>
+              </label>
+            </div>
+          }
+
+          <div class="form-row">
+            <label>Закон розподілу</label>
+            <select
+              [(ngModel)]="node.params['distribution']"
+              (ngModelChange)="onParamChange()"
+            >
+              <option value="exp">Експоненційний (Exp)</option>
+              <option value="unif">Рівномірний (Unif)</option>
+              <option value="norm">Нормальний (Norm)</option>
+              <option value="lnorm">Логнормальний (Lnorm)</option>
+              <option value="erlang">Ерланга (Erlang-k)</option>
+              <option value="const">Константа (Const)</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label>Середній час обслуговування (t<sub>serv</sub>)</label>
+            <input
+              type="number"
+              step="0.05"
+              min="0"
+              [(ngModel)]="node.params['delayMean']"
+              (ngModelChange)="onParamChange()"
+            />
+          </div>
+
+          @if (node.params['distribution'] === 'erlang') {
+            <div class="form-row">
+              <label>Порядок Ерланга (k)</label>
+              <input
+                type="number"
+                step="1"
+                min="1"
+                max="20"
+                [(ngModel)]="node.params['erlangK']"
+                (ngModelChange)="onParamChange()"
+              />
+            </div>
+          }
+
+          @if (node.params['distribution'] === 'norm' || node.params['distribution'] === 'unif' || node.params['distribution'] === 'lnorm') {
+            <div class="form-row">
+              <label>Відхилення обслуговування (&sigma;)</label>
+              <input
+                type="number"
+                step="0.05"
+                min="0"
+                [(ngModel)]="node.params['delayDev']"
+                (ngModelChange)="onParamChange()"
+              />
+            </div>
+          }
+
+          <div class="form-row">
+            <label>Початково зайняті канали (S(0))</label>
+            <input
+              type="number"
+              min="0"
+              [(ngModel)]="node.params['initialBusyChannelsCount']"
+              (ngModelChange)="onParamChange()"
+            />
+          </div>
+
+          <div class="form-row">
+            <label>При блокуванні всіх виходів</label>
+            <select
+              [ngModel]="node.params['allRoutesBlockedPolicy'] || 'BLOCK'"
+              (ngModelChange)="node.params['allRoutesBlockedPolicy'] = $event; onParamChange()"
+            >
+              <option value="BLOCK">Блокувати канал (стан 2, тримати заявку)</option>
+              <option value="DROP">Відмова (DROP)</option>
+            </select>
+          </div>
+
+          <!-- Differentiated Service Delay by Type -->
+          <div class="sub-section-header">
+            <span>Диференційована затримка за типом</span>
+            <button class="btn-tiny" (click)="addDelayByTypeEntry()">+ Додати</button>
+          </div>
+          @if (getDelayByTypeEntries().length > 0) {
+            <div class="routes-config">
+              @for (entry of getDelayByTypeEntries(); track entry.typeId) {
+                <div class="route-item">
+                  <span class="route-target">Тип #{{ entry.typeId }}</span>
+                  <div class="route-prob-input">
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      [ngModel]="entry.delay"
+                      (ngModelChange)="setDelayByTypeEntry(entry.typeId, $event)"
+                    />
+                    <button class="btn-remove-icon" (click)="removeDelayByTypeEntry(entry.typeId)">&times;</button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Outgoing Routing (Process) -->
+          @if (outgoingEdges().length > 1) {
+            <div class="sub-section-header">
+              <span>Вихідні маршрути та розгалуження</span>
+            </div>
+
+            <div class="form-row">
+              <label>Стратегія маршрутизації</label>
+              <select
+                [(ngModel)]="node.params['routingStrategy']"
+                (ngModelChange)="onParamChange()"
+              >
+                <option value="PROBABILISTIC">Ймовірнісна (&sum; p = 1.0)</option>
+                <option value="SHORTEST_QUEUE">Найкоротша черга (Min Q)</option>
+                <option value="PRIORITY_CONDITION">Пріоритет / Насичення буфера</option>
+              </select>
+            </div>
+
+            @if (!node.params['routingStrategy'] || node.params['routingStrategy'] === 'PROBABILISTIC') {
+              <div class="routes-config">
+                <div class="routes-header">
+                  <span>Розподіл ймовірностей</span>
+                  <span
+                    class="sum-badge"
+                    [class.valid]="outgoingProbabilitiesSum() >= 0.999 && outgoingProbabilitiesSum() <= 1.001"
+                    [class.invalid]="outgoingProbabilitiesSum() < 0.999 || outgoingProbabilitiesSum() > 1.001"
+                  >
+                    &sum; = {{ outgoingProbabilitiesSum().toFixed(2) }}
+                  </span>
+                </div>
+
+                @for (edge of outgoingEdges(); track edge.id) {
+                  <div class="route-item">
+                    <span class="route-target">&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span>
+                    <div class="route-prob-input">
+                      @if (hasEdgeBlockingRule(edge)) {
+                        <button
+                          class="btn-tiny badge-block"
+                          (click)="selectEdgeFromNodeList(edge)"
+                          title="Налаштовано блокування маршруту B(S, t)"
+                        >
+                          B
+                        </button>
+                      }
+                      <label>p:</label>
+                      <input
+                        type="number"
+                        step="0.05"
+                        min="0"
+                        max="1.0"
+                        [(ngModel)]="edge.probability"
+                        (ngModelChange)="onEdgeParamChange(edge)"
+                      />
+                    </div>
+                  </div>
+                }
+
+                @if (outgoingEdges().length > 1 && (outgoingProbabilitiesSum() < 0.999 || outgoingProbabilitiesSum() > 1.001)) {
+                  <button class="btn-normalize" (click)="onNormalizeProbabilities()">
+                    Нормалізувати ймовірності до 1.0
+                  </button>
+                }
+              </div>
+            } @else if (node.params['routingStrategy'] === 'SHORTEST_QUEUE') {
+              <div class="routes-info-box">
+                <span class="info-label">Режим найкоротшої черги</span>
+                <p class="section-desc">
+                  Заявка автоматично спрямовується до наступної СМО з найменшою чергою Q(t).
+                </p>
+              </div>
+            } @else if (node.params['routingStrategy'] === 'PRIORITY_CONDITION') {
+              <div class="routes-config">
+                <div class="routes-header">
+                  <span>Пріоритетний вибір (за насиченням)</span>
+                </div>
+                @for (edge of outgoingEdges(); track edge.id) {
+                  <div class="route-item">
+                    <span class="route-target">&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span>
+                    <div class="route-prob-input">
+                      <label>prio:</label>
+                      <input
+                        type="number"
+                        step="1"
+                        min="1"
+                        [(ngModel)]="edge.priority"
+                        (ngModelChange)="onEdgeParamChange(edge)"
+                      />
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+
+      <!-- DISPOSE INFO -->
+      @if (node.type === 'Dispose') {
+        <div class="param-section">
+          <span class="section-title">Термінальний вихід</span>
+          <p class="section-desc">
+            Фіксує завершені заявки, що покидають мережу СМО. Підраховує кількість обслугованих вимог та час перебування в системі.
+          </p>
+        </div>
+      }
+
+      <!-- Live Runtime State Card -->
+      @if (node.elementRef) {
+        <div class="live-card">
+          <div class="live-card-title">Поточний стан</div>
+          <div class="live-grid">
+            <div class="live-item">
+              <span class="lbl">Оброблено:</span>
+              <strong class="val">{{ node.elementRef.quantity }}</strong>
+            </div>
+            <div class="live-item">
+              <span class="lbl">Відмови:</span>
+              <strong class="val text-danger">{{ node.elementRef.failure }}</strong>
+            </div>
+            <div class="live-item">
+              <span class="lbl">Блокувань:</span>
+              <strong class="val">{{ node.elementRef.blockedCount }}</strong>
+            </div>
+            <div class="live-item">
+              <span class="lbl">t<sub>next</sub>:</span>
+              <strong class="val">{{ node.elementRef.tnext === INFINITY ? '&infin;' : node.elementRef.tnext.toFixed(2) + ' од. часу' }}</strong>
+            </div>
+
+            @if (getLiveQueueElement(node); as liveQueue) {
+              <div class="live-item">
+                <span class="lbl">В черзі (Q):</span>
+                <strong class="val">{{ liveQueue.waitingQueue.length }}</strong>
+              </div>
+              <div class="live-item">
+                <span class="lbl">Макс. черга:</span>
+                <strong class="val">{{ liveQueue.maxObservedQueue }}</strong>
+              </div>
+              <div class="live-item">
+                <span class="lbl">Сер. черга (L):</span>
+                <strong class="val">{{ liveQueue.getAverageQueue().toFixed(3) }}</strong>
+              </div>
+              <div class="live-item">
+                <span class="lbl">Сер. очікування:</span>
+                <strong class="val">{{ liveQueue.getAverageWaitTime().toFixed(3) }} од. часу</strong>
+              </div>
+            }
+
+            @if (getLiveProcessElement(node); as liveProcess) {
+              <div class="live-item">
+                <span class="lbl">Канали:</span>
+                <strong class="val">{{ liveProcess.state }} / {{ liveProcess.channelsCount }}</strong>
+              </div>
+              <div class="live-item">
+                <span class="lbl">Завантаження (&eta;):</span>
+                <strong class="val">{{ (getLiveUtilization(liveProcess) * 100).toFixed(1) }}%</strong>
+              </div>
+            }
+
+            @if (getLiveDisposeElement(node); as liveDispose) {
+              <div class="live-item">
+                <span class="lbl">Сер. час (W<sub>s</sub>):</span>
+                <strong class="val">{{ liveDispose.getAverageLifetime().toFixed(3) }} од. часу</strong>
+              </div>
+              <div class="live-item">
+                <span class="lbl">СКВ часу (&sigma;):</span>
+                <strong class="val">{{ liveDispose.getLifetimeStdDev().toFixed(3) }} од. часу</strong>
+              </div>
+              <div class="live-item">
+                <span class="lbl">Мін. час:</span>
+                <strong class="val">{{ (liveDispose.quantity > 0 ? liveDispose.minLifetime : 0).toFixed(2) }} од. часу</strong>
+              </div>
+              <div class="live-item">
+                <span class="lbl">Макс. час:</span>
+                <strong class="val">{{ liveDispose.maxLifetime.toFixed(2) }} од. часу</strong>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Delete Node Action -->
+      <button class="btn-delete" (click)="onDeleteSelected()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+        <span>Видалити елемент</span>
+      </button>
+    </div>
+  }
+
+  <!-- When an Edge is selected -->
+  @else if (selectedEdge(); as edge) {
+    <div class="inspector-header">
+      <div class="header-top">
+        <span class="type-pill" data-type="Edge">Маршрутний зв'язок</span>
+        <span class="node-id">#{{ edge.id }}</span>
+      </div>
+      <div class="connection-endpoints">
+        <strong>{{ getTargetNodeName(edge.sourceNodeId) }}</strong>
+        <span>&rarr;</span>
+        <strong>{{ getTargetNodeName(edge.targetNodeId) }}</strong>
+      </div>
+    </div>
+
+    <div class="inspector-content">
+      @if (isDirectedArc(edge)) {
+        <div class="param-section">
+          <span class="section-title">Параметри маршрутного зв'язку</span>
+
+          <div class="form-row">
+            <label>Ймовірність переходу (p)</label>
+            <input
+              type="number"
+              step="0.05"
+              min="0"
+              max="1.0"
+              [(ngModel)]="edge.probability"
+              (ngModelChange)="onEdgeParamChange(edge)"
+            />
+          </div>
+
+          <div class="form-row">
+            <label>Пріоритет маршруту</label>
+            <input
+              type="number"
+              min="1"
+              [(ngModel)]="edge.priority"
+              (ngModelChange)="onEdgeParamChange(edge)"
+            />
+          </div>
+
+          <div class="form-row">
+            <label>Дуга з числовим параметром</label>
+            <select
+              [ngModel]="getArcParameterMode(edge)"
+              (ngModelChange)="onArcParameterModeChange(edge, $event)"
+            >
+              <option value="NONE">Звичайна дуга (1 &rarr; 1)</option>
+              <option value="GROUP">Групування (параметр k: k &rarr; 1)</option>
+              <option value="UNGROUP">Розгрупування (параметр 1/k: 1 &rarr; k)</option>
+            </select>
+          </div>
+
+          @if (getArcParameterMode(edge) !== 'NONE') {
+            <div class="form-row">
+              <label>
+                {{
+                  getArcParameterMode(edge) === 'GROUP'
+                    ? 'Кількість запитів для групування (k)'
+                    : 'Кількість вихідних запитів (k для 1/k)'
+                }}
+              </label>
+              <div class="buffer-capacity-control">
+                <span>
+                  {{ getArcParameterMode(edge) === 'GROUP' ? 'k =' : '1 /' }}
+                </span>
+                <input
+                  class="small-input"
+                  type="number"
+                  step="1"
+                  min="2"
+                  [ngModel]="getArcParameterValue(edge)"
+                  (ngModelChange)="onArcParameterFactorChange(edge, $event)"
+                />
+              </div>
+            </div>
+
+            <div class="routes-info-box">
+              <span class="info-label">
+                {{
+                  getArcParameterMode(edge) === 'GROUP'
+                    ? 'Параметр дуги: ' + getArcParameterValue(edge)
+                    : 'Параметр дуги: 1/' + getArcParameterValue(edge)
+                }}
+              </span>
+              <p class="section-desc">
+                {{
+                  getArcParameterMode(edge) === 'GROUP'
+                    ? getArcParameterValue(edge) + ' запитів, що надходять на дугу, групуються в 1 запит для наступної СМО.'
+                    : '1 запит при проходженні дуги розгруповується у ' + getArcParameterValue(edge) + ' ідентичних запитів.'
+                }}
+              </p>
+            </div>
+          }
+
+          <div class="form-row">
+            <label>Зміна ID типу при переході</label>
+            <input
+              type="number"
+              min="1"
+              max="99"
+              [(ngModel)]="edge.mutateTypeId"
+              (ngModelChange)="onEdgeParamChange(edge)"
+              placeholder="Без зміни"
+            />
+          </div>
+        </div>
+      }
+
+      @if (getArcParameterMode(edge) === 'GROUP') {
+        <div class="live-card">
+          <div class="live-card-title">Поточний стан дуги</div>
+          <div class="live-grid">
+            <div class="live-item">
+              <span class="lbl">Накопичено:</span>
+              <strong class="val">{{ getEdgeAccumulatedGroupCount(edge) }} / {{ edge.inputEntitiesCount }}</strong>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="param-section">
+        <span class="section-title">Блокування маршруту B(S, t)</span>
+
+        @if (isEdgeBlockingAllowed(edge)) {
+          <div class="form-row">
+            <label>Умова блокування (B = 1 &rarr; закрито)</label>
+            <select
+              [(ngModel)]="edge.blocking.mode"
+              (ngModelChange)="onEdgeBlockingModeChange(edge)"
+            >
+              <option value="NONE">Без блокування (завжди відкритий)</option>
+              <option value="TARGET_FULL">Ціль заповнена (!canAccept)</option>
+              <option value="QUEUE_COMPARE">Черга вузла Q(X) ...</option>
+              <option value="CHANNEL_COMPARE">Зайняті канали K(X) ...</option>
+              <option value="ENTITY_TYPE">Фільтр за типом заявки (typeId)</option>
+              <option value="EXPRESSION">Логічний вираз B(S, t)</option>
+            </select>
+          </div>
+        } @else {
+          <div class="routes-info-box">
+            <span class="info-label">Внутрішній зв'язок СМО</span>
+            <p class="section-desc">
+              Блокування маршруту між чергою та обробником не встановлюється, оскільки черга і пристрої обслуговування утворюють єдину СМО.
+            </p>
+          </div>
+        }
+
+        @if (isEdgeBlockingAllowed(edge) && (edge.blocking.mode === 'QUEUE_COMPARE' || edge.blocking.mode === 'CHANNEL_COMPARE')) {
+          <div class="form-row">
+            <label>Вузол спостереження (X)</label>
+            <select
+              [(ngModel)]="edge.blocking.targetNodeId"
+              (ngModelChange)="onEdgeParamChange(edge)"
+            >
+              @for (targetCandidate of conditionTargetNodes(); track targetCandidate.id) {
+                <option [value]="targetCandidate.id">{{ targetCandidate.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label>Оператор порівняння</label>
+            <select
+              [(ngModel)]="edge.blocking.operator"
+              (ngModelChange)="onEdgeParamChange(edge)"
+            >
+              <option value="<">&lt; (менше)</option>
+              <option value="<=">&le; (менше або рівне)</option>
+              <option value="==">== (дорівнює)</option>
+              <option value="!=">!= (не дорівнює)</option>
+              <option value=">=">&ge; (більше або рівне)</option>
+              <option value=">">&gt; (більше)</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="edge.blocking.useTargetMaxQueue"
+                (ngModelChange)="onEdgeParamChange(edge)"
+              />
+              <span>
+                {{ edge.blocking.mode === 'QUEUE_COMPARE' ? 'Порівнювати з max черги вузла' : 'Порівнювати з кількістю каналів m' }}
+              </span>
+            </label>
+          </div>
+
+          @if (!edge.blocking.useTargetMaxQueue) {
+            <div class="form-row">
+              <label>Порогове значення</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                [(ngModel)]="edge.blocking.threshold"
+                (ngModelChange)="onEdgeParamChange(edge)"
+              />
+            </div>
+          }
+        }
+
+        @if (isEdgeBlockingAllowed(edge) && edge.blocking.mode === 'ENTITY_TYPE') {
+          <div class="form-row">
+            <label>Умова блокування для typeId</label>
+            <div class="buffer-capacity-control">
+              <select
+                [(ngModel)]="edge.blocking.operator"
+                (ngModelChange)="onEdgeParamChange(edge)"
+              >
+                <option value="!=">!= (блокувати крім)</option>
+                <option value="==">== (блокувати тип)</option>
+              </select>
+              <input
+                class="small-input"
+                type="number"
+                min="1"
+                step="1"
+                [(ngModel)]="edge.blocking.threshold"
+                (ngModelChange)="onEdgeParamChange(edge)"
+              />
+            </div>
+          </div>
+        }
+
+        @if (isEdgeBlockingAllowed(edge) && edge.blocking.mode === 'EXPRESSION') {
+          <div class="form-row">
+            <label>Предикат B(S, t)</label>
+            <input
+              type="text"
+              [(ngModel)]="edge.blocking.expression"
+              (ngModelChange)="onEdgeParamChange(edge)"
+              placeholder="Напр.: Q() < max() || t > 100"
+            />
+          </div>
+          @if (getBlockingExpressionError(edge); as exprError) {
+            <div class="expr-error">{{ exprError }}</div>
+          }
+          <div class="routes-info-box">
+            <span class="info-label">Доступні змінні та функції</span>
+            <p class="section-desc">
+              <code>Q("Назва")</code>, <code>max("Назва")</code>, <code>busy("Назва")</code>, <code>free("Назва")</code>, <code>t</code>, <code>typeId</code>, <code>&&</code>, <code>||</code>, <code>!</code>
+            </p>
+          </div>
+        }
+      </div>
+
+      <button class="btn-delete" (click)="onDeleteSelected()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+        <span>Видалити зв'язок</span>
+      </button>
+    </div>
+  }
+
+  @else {
+    <div class="empty-state">
+      <span class="empty-title">Нічого не вибрано</span>
+      <p class="empty-desc">
+        Клацніть на блок або стрілку на схемі, щоб переглянути та змінити параметри.
+      </p>
+    </div>
+  }
+</aside>

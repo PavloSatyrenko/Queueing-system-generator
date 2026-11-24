@@ -1,0 +1,132 @@
+:host {
+    display: flex;
+    flex-shrink: 0;
+    min-height: 0;
+}
+
+.palette {
+    z-index: 10;
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    width: 248px;
+    min-height: 0;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    user-select: none;
+    background-color: #25282e;
+    border-right: 1px solid #393e47;
+}
+
+.palette-header {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 13px 16px;
+    border-bottom: 1px solid #393e47;
+}
+
+.palette-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #e2e5ea;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.palette-caption {
+    font-size: 12px;
+    color: #959ca8;
+}
+
+.palette-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 9px;
+    padding: 11px;
+    overflow-y: auto;
+}
+
+.palette-card {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    padding: 10px 11px;
+    cursor: grab;
+    background-color: #1f2227;
+    border: 1px solid #393e47;
+    border-left: 3px solid var(--card-accent, #4e88c7);
+    border-radius: 5px;
+}
+
+.palette-card:hover {
+    background-color: #2c3038;
+    border-color: #555c68;
+    border-left-color: var(--card-accent, #4e88c7);
+}
+
+.palette-card:active {
+    cursor: grabbing;
+}
+
+.card-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    background-color: #25282e;
+    border: 1px solid #343841;
+    border-radius: 5px;
+}
+
+.card-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.card-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #e2e5ea;
+}
+
+.card-sub {
+    font-size: 12px;
+    line-height: 1.25;
+    color: #959ca8;
+}
+
+.academic-badge {
+    margin-top: 1px;
+    font-family: monospace;
+    font-size: 10.5px;
+    color: #79818e;
+}
+
+.palette-footer {
+    padding: 11px 16px;
+    background-color: #1f2227;
+    border-top: 1px solid #393e47;
+}
+
+.topology-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: #959ca8;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.summary-row strong {
+    font-family: monospace;
+    color: #e2e5ea;
+}
