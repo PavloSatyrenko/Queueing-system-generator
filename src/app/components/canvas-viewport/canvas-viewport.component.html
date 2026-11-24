@@ -1,0 +1,61 @@
+<div class="viewport-container">
+    <div
+        class="canvas-stage"
+        (dragover)="onDragOver($event)"
+        (drop)="onDrop($event)"
+    >
+        <canvas #canvasRef class="cad-canvas"></canvas>
+
+        <div class="hud-overlay top-left">
+            <div class="hud-card">
+                <div class="hud-header">
+                    <span
+                        class="status-dot"
+                        [class.running]="simService.isRunning() && !simService.isPaused()"
+                        [class.paused]="simService.isRunning() && simService.isPaused()"
+                    ></span>
+                    <span class="hud-title">Стан моделі</span>
+                    <span
+                        class="status-badge"
+                        [class.running]="simService.isRunning() && !simService.isPaused()"
+                        [class.paused]="simService.isRunning() && simService.isPaused()"
+                    >
+                        {{ simService.isRunning() ? (simService.isPaused() ? "ПАУЗА" : "ПРАЦЮЄ") : "СТОП" }}
+                    </span>
+                </div>
+
+                <div class="hud-stats">
+                    <div class="hud-stat-item">
+                        <span class="stat-label">Час t<sub>curr</sub>:</span>
+                        <span class="stat-value highlight">{{ simService.tcurr().toFixed(4) }} од. часу</span>
+                    </div>
+                    <div class="hud-stat-item">
+                        <span class="stat-label">Ліміт T<sub>mod</sub>:</span>
+                        <span class="stat-value">{{ simService.duration() }} од. часу</span>
+                    </div>
+                    <div class="hud-stat-item">
+                        <span class="stat-label">Подій:</span>
+                        <span class="stat-value">{{ simService.totalEvents() }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-left">
+            <span class="status-marker"></span>
+            <span class="status-message">{{ canvasState.connectionWarning() || simService.lastEventDescription() }}</span>
+        </div>
+
+        <div class="status-right">
+            <span>Масштаб: {{ (canvasState.zoom() * 100).toFixed(0) }}%</span>
+            <span class="hint-sep">|</span>
+            <span>Space: Старт/Пауза</span>
+            <span class="hint-sep">|</span>
+            <span>Del: Видалити</span>
+            <span class="hint-sep">|</span>
+            <span>?: Довідка</span>
+        </div>
+    </div>
+</div>
