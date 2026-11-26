@@ -1,0 +1,224 @@
+.modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: 100vh;
+    background: rgb(16, 18, 22, 0.72);
+}
+
+.modal-container {
+    display: flex;
+    flex-direction: column;
+    width: 90vw;
+    max-width: 1080px;
+    max-height: 88vh;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: #cfd4dc;
+    background: #25282e;
+    border: 1px solid #393e47;
+    border-radius: 7px;
+    box-shadow: 0 8px 24px rgb(0, 0, 0, 0.45);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 21px;
+    background: #1f2227;
+    border-bottom: 1px solid #393e47;
+}
+
+.modal-title-group h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #e2e5ea;
+}
+
+.subtitle {
+    font-size: 13px;
+    color: #959ca8;
+}
+
+.btn-close {
+    padding: 5px 9px;
+    font-size: 24px;
+    line-height: 1;
+    color: #959ca8;
+    cursor: pointer;
+    background: none;
+    border: none;
+    border-radius: 5px;
+}
+
+.btn-close:hover {
+    color: #e2e5ea;
+    background: #2f333b;
+}
+
+.modal-body {
+    flex: 1;
+    padding: 17px 21px;
+    overflow-y: auto;
+}
+
+.categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+    gap: 13px;
+}
+
+.category-card {
+    overflow: hidden;
+    background: #1f2227;
+    border: 1px solid #343841;
+    border-radius: 5px;
+}
+
+.category-header {
+    padding: 9px 13px;
+    background: #282c33;
+    border-bottom: 1px solid #343841;
+}
+
+.category-header h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6ea4de;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.shortcuts-list {
+    padding: 5px 0;
+}
+
+.shortcut-row {
+    display: flex;
+    align-items: center;
+    padding: 7px 13px;
+    border-bottom: 1px solid #282c33;
+}
+
+.shortcut-row:last-child {
+    border-bottom: none;
+}
+
+.shortcut-row:hover {
+    background: #272b32;
+}
+
+.keys-cell {
+    flex-shrink: 0;
+    width: 210px;
+}
+
+.key-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: #d6a656;
+    background: #2c3038;
+    border: 1px solid #3f4550;
+    border-radius: 3px;
+}
+
+.parser-docs-section {
+    padding-top: 18px;
+    margin-top: 20px;
+    border-top: 1px solid #393e47;
+}
+
+.parser-docs-header {
+    margin-bottom: 13px;
+}
+
+.parser-docs-header h3 {
+    margin: 0 0 7px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #e2e5ea;
+}
+
+.parser-docs-intro {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #aeb6c2;
+}
+
+.expr-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: #7cc593;
+    background: #2c3038;
+    border: 1px solid #3f4550;
+    border-radius: 3px;
+}
+
+.expr-code {
+    padding: 1px 5px;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #e2e5ea;
+    background: #2c3038;
+    border-radius: 3px;
+}
+
+.description-cell {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #cfd4dc;
+}
+
+.modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 21px;
+    background: #1f2227;
+    border-top: 1px solid #393e47;
+}
+
+.footer-hint {
+    font-size: 12.5px;
+    color: #959ca8;
+}
+
+.inline-kbd {
+    padding: 1px 6px;
+    font-family: monospace;
+    font-size: 12px;
+    color: #cfd4dc;
+    background: #2c3038;
+    border: 1px solid #3f4550;
+    border-radius: 3px;
+}
+
+.btn-primary {
+    padding: 7px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #f3f5f7;
+    cursor: pointer;
+    background: #3b7a4f;
+    border: 1px solid #4b9460;
+    border-radius: 5px;
+}
+
+.btn-primary:hover {
+    background: #468c5c;
+}

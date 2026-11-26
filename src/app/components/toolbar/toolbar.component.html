@@ -1,0 +1,262 @@
+<header class="toolbar">
+    <div class="control-group">
+        @if (!simService.isRunning() || simService.isPaused()) {
+            <button class="btn btn-primary" (click)="onRun()" title="Запустити симуляцію">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>{{ simService.isPaused() ? "Продовжити" : "Запуск" }}</span>
+            </button>
+        } @else {
+            <button class="btn btn-warning" (click)="onPause()" title="Призупинити симуляцію">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                </svg>
+                <span>Пауза</span>
+            </button>
+        }
+
+        <button
+            class="btn btn-fast"
+            (click)="onFastRun()"
+            title="Швидкий прогін до Tmod без анімації"
+        >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <span>Швидкий прогін</span>
+        </button>
+
+        <button
+            class="icon-btn"
+            (click)="onStep()"
+            [disabled]="simService.isRunning() && !simService.isPaused()"
+            title="Крок: виконати одну дискретну подію"
+        >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                <line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"></line>
+            </svg>
+        </button>
+
+        <button class="icon-btn" (click)="onReset()" title="Скинути час і лічильники">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+            </svg>
+        </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="algo-toggle" title="Алгоритм планування подій (авто-перемикання при > 5 процесах)">
+        <button
+            class="algo-btn"
+            [class.active]="simService.schedulingAlgorithm() === 'LINEAR_SCAN'"
+            (click)="onAlgorithmChange('LINEAR_SCAN')"
+            title="Лінійний пошук найближчої події O(N)"
+        >
+            <span>Пошук O(N)</span>
+        </button>
+        <button
+            class="algo-btn"
+            [class.active]="simService.schedulingAlgorithm() === 'EVENT_CALENDAR'"
+            (click)="onAlgorithmChange('EVENT_CALENDAR')"
+            title="Календар подій на бінарній купі O(log N)"
+        >
+            <span>Календар O(log N)</span>
+            @if (simService.isAutoCalendar()) {
+                <span class="badge-auto" title="Автоматично увімкнено (процесів > 5)">авто</span>
+            }
+        </button>
+    </div>
+
+    <div class="param-inputs">
+        <div class="input-item" title="Тривалість моделювання Tmod в умовних одиницях часу">
+            <label>T<sub>mod</sub>:</label>
+            <input
+                type="number"
+                min="0"
+                step="100"
+                [ngModel]="simService.duration()"
+                (ngModelChange)="onDurationChange($event)"
+            />
+        </div>
+
+        <div class="speed-slider" title="Швидкість анімації">
+            <label>Швидкість: {{ simService.speed() }}x</label>
+            <input
+                type="range"
+                min="1"
+                max="50"
+                [ngModel]="simService.speed()"
+                (ngModelChange)="simService.speed.set(+$event)"
+            />
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="preset-group">
+        <div class="preset-dropdown-wrap" title="Готові та власні схеми моделей">
+            <select
+                class="preset-select"
+                [ngModel]="simService.activePresetId()"
+                (ngModelChange)="onSelectPreset($event)"
+            >
+                <option value="" hidden>Своя схема (нова)</option>
+                <option value="__new__">+ Нова порожня схема</option>
+
+                @if (simService.customSchemas().length > 0) {
+                    <optgroup label="Мої схеми">
+                        @for (customSchema of simService.customSchemas(); track customSchema.id) {
+                            <option [value]="customSchema.id">{{ customSchema.title }}</option>
+                        }
+                    </optgroup>
+                }
+
+                <optgroup label="Готові схеми">
+                    @for (preset of simService.availablePresets; track preset.id) {
+                        <option [value]="preset.id">{{ preset.title }}</option>
+                    }
+                </optgroup>
+            </select>
+        </div>
+
+        <button
+            class="icon-btn"
+            (click)="onCreateNewSchema()"
+            title="Нова схема: почати з чистого полотна"
+        >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+        </button>
+
+        @if (!isNamingSchema) {
+            <button
+                class="icon-btn"
+                (click)="onStartSaveSchema()"
+                [disabled]="canvasState.nodesCount() === 0"
+                [title]="simService.isSavedCustomSchemaActive() ? 'Оновити поточну власну схему' : 'Зберегти схему в Мої схеми'"
+            >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+            </button>
+
+            @if (simService.isSavedCustomSchemaActive()) {
+                <button
+                    class="icon-btn btn-danger-icon btn-compact-icon"
+                    (click)="onDeleteCurrentCustomSchema()"
+                    title="Видалити поточну збережену схему"
+                >
+                    &times;
+                </button>
+            }
+        } @else {
+            <div class="schema-save-inline">
+                <input
+                    class="schema-name-input"
+                    type="text"
+                    [(ngModel)]="draftSchemaTitle"
+                    (keydown.enter)="onConfirmSaveSchema()"
+                    (keydown.escape)="onCancelSaveSchema()"
+                    placeholder="Назва схеми..."
+                />
+                <button class="btn btn-primary btn-compact" (click)="onConfirmSaveSchema()" title="Підтвердити збереження">
+                    ОК
+                </button>
+                <button class="btn btn-secondary btn-compact" (click)="onCancelSaveSchema()" title="Скасувати">
+                    &times;
+                </button>
+            </div>
+        }
+    </div>
+
+    <button class="btn btn-secondary" (click)="onViewResults()" title="Відкрити таблиці та графіки результатів">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>Результати</span>
+        @if (simService.totalEvents() > 0) {
+            <span class="badge-count">{{ simService.totalEvents() }}</span>
+        }
+    </button>
+
+    <button class="btn btn-outline" (click)="onOpenActionLog()" title="Останні 200 дій симуляції">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span>Лог</span>
+        @if (simService.actionLogEntries().length > 0) {
+            <span class="badge-count">{{ simService.actionLogEntries().length }}</span>
+        }
+    </button>
+
+    <div class="spacer"></div>
+
+    <div class="viewport-actions">
+        <button class="icon-btn" (click)="onZoomIn()" title="Збільшити (+)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                <line x1="11" y1="8" x2="11" y2="14"></line>
+                <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+        </button>
+        <button class="icon-btn" (click)="onZoomOut()" title="Зменшити (-)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+        </button>
+        <button class="icon-btn" (click)="onFitScreen()" title="Вписати схему в екран (F)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+                <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+                <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+                <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+            </svg>
+        </button>
+        <button class="icon-btn" (click)="onExportJson()" title="Зберегти схему в JSON (Ctrl+S)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+        </button>
+        <button class="icon-btn" (click)="onImportJsonClick()" title="Відкрити схему з JSON (Ctrl+O)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+        </button>
+        <button class="icon-btn btn-danger-icon" (click)="onClearCanvas()" title="Очистити полотно">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+        </button>
+        <div class="divider"></div>
+        <button class="icon-btn" (click)="onOpenHotkeysHelp()" title="Гарячі клавіші (?)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
+                <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"></path>
+            </svg>
+        </button>
+    </div>
+</header>

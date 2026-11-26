@@ -1,0 +1,259 @@
+@if (simService.isReportModalOpen()) {
+  <div class="modal-backdrop" (click)="onClose()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2>Результати моделювання</h2>
+          <span class="subtitle">Порівняння з аналітичним розрахунком та статистика по елементах</span>
+        </div>
+        <button class="btn-close" (click)="onClose()">&times;</button>
+      </div>
+
+      <!-- Overview Stats Strip -->
+      @if (simService.lastReport(); as report) {
+        <div class="stats-strip">
+          <div class="strip-item">
+            <span class="strip-label">Модельний час t<sub>curr</sub></span>
+            <strong class="strip-val">{{ report.actualModelTime.toFixed(2) }} од. часу</strong>
+          </div>
+          <div class="strip-item">
+            <span class="strip-label">Дискретних подій</span>
+            <strong class="strip-val">{{ report.totalEventsProcessed }}</strong>
+          </div>
+          <div class="strip-item">
+            <span class="strip-label">Завершено заявок</span>
+            <strong class="strip-val">{{ report.totalCompleted ?? 0 }}</strong>
+          </div>
+          <div class="strip-item">
+            <span class="strip-label">Відмов у мережі</span>
+            <strong class="strip-val" [class.text-warn]="(report.totalFailures ?? 0) > 0">{{ report.totalFailures ?? 0 }}</strong>
+          </div>
+          <div class="strip-item">
+            <span class="strip-label">Час виконання</span>
+            <strong class="strip-val">{{ report.wallClockExecutionTimeMs.toFixed(1) }} мс</strong>
+          </div>
+          <div class="strip-item">
+            <span class="strip-label">Пропускна здатність</span>
+            <strong class="strip-val highlight">{{ report.overallThroughput.toFixed(4) }} / од. часу</strong>
+          </div>
+          @if (report.meanSystemTime !== undefined) {
+            <div class="strip-item">
+              <span class="strip-label">Час у системі (W<sub>s</sub> &plusmn; &sigma;)</span>
+              <strong class="strip-val highlight">
+                {{ report.meanSystemTime.toFixed(3) }} &plusmn; {{ (report.stdSystemTime ?? 0).toFixed(3) }} од. часу
+              </strong>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">Мін / макс час у системі</span>
+              <strong class="strip-val">
+                {{ (report.minSystemTime ?? 0).toFixed(2) }} .. {{ (report.maxSystemTime ?? 0).toFixed(2) }} од. часу
+              </strong>
+            </div>
+          }
+          @if (report.schedulingAlgorithm) {
+            <div class="strip-item">
+              <span class="strip-label">Алгоритм</span>
+              <strong class="strip-val text-val">
+                {{ report.schedulingAlgorithm === 'EVENT_CALENDAR' ? 'Календар O(log N)' : 'Сканування O(N)' }}
+              </strong>
+            </div>
+          }
+          @if (report.totalOperationCount && report.totalOperationCount > 0) {
+            <div class="strip-item">
+              <span class="strip-label">Елементарних операцій</span>
+              <strong class="strip-val font-mono">{{ report.totalOperationCount }}</strong>
+            </div>
+          }
+          @if (report.totalJockeyingSwitches && report.totalJockeyingSwitches > 0) {
+            <div class="strip-item">
+              <span class="strip-label">Переходів між чергами (Jockeying)</span>
+              <strong class="strip-val highlight">{{ report.totalJockeyingSwitches }}</strong>
+            </div>
+          }
+          @if (report.totalBlockedEvents && report.totalBlockedEvents > 0) {
+            <div class="strip-item">
+              <span class="strip-label">Блокувань маршруту</span>
+              <strong class="strip-val highlight">{{ report.totalBlockedEvents }}</strong>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Tabs Navigation -->
+      <div class="tab-nav">
+        @if (hasVerificationMatches()) {
+          <button
+            class="tab-btn"
+            [class.active]="activeTab === 'VERIFICATION'"
+            (click)="setTab('VERIFICATION')"
+          >
+            Верифікація моделі
+          </button>
+        }
+        <button
+          class="tab-btn"
+          [class.active]="activeTab === 'ELEMENTS'"
+          (click)="setTab('ELEMENTS')"
+        >
+          Таблиця елементів
+        </button>
+        <button
+          class="tab-btn"
+          [class.active]="activeTab === 'CHARTS'"
+          (click)="setTab('CHARTS')"
+        >
+          Графіки в часі
+        </button>
+
+        <div class="tab-spacer"></div>
+
+        <button class="btn-export" (click)="exportReportJson()">
+          Експорт звіту JSON
+        </button>
+      </div>
+
+      <!-- Tab Content Area -->
+      <div class="tab-content">
+        <!-- TAB 1: ACADEMIC BENCHMARK VERIFICATION -->
+        @if (activeTab === 'VERIFICATION') {
+          <div class="verification-view">
+            <div class="alert-info">
+              <strong>Специфікація верифікаційної моделі (Мережа Джексона):</strong>
+              Мережа Джексона M/M/1 з необмеженими чергами, генератором (t<sub>0</sub>=2.0), СМО 1 (t<sub>1</sub>=0.6), розгалуженням (p<sub>12</sub>=0.15, p<sub>13</sub>=0.13, p<sub>14</sub>=0.30, p<sub>вих</sub>=0.42) та зворотними зв'язками від SMO 2 (t<sub>2</sub>=0.3), SMO 3 (t<sub>3</sub>=0.4), SMO 4 (t<sub>4</sub>=0.1) до SMO 1.
+            </div>
+
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Вузол</th>
+                  <th>Аналітична черга (L<sub>q</sub>)</th>
+                  <th>Симульована черга (L<sub>q</sub>)</th>
+                  <th>Похибка черги</th>
+                  <th>Аналіт. завантаження (&eta;)</th>
+                  <th>Симул. завантаження (&eta;)</th>
+                  <th>Похибка завантаж.</th>
+                  <th>Статус</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of getVerificationData(); track row.name) {
+                  <tr>
+                    <td><strong>{{ row.name }}</strong></td>
+                    <td class="font-mono">{{ row.analytical.expectedMeanQueue.toFixed(4) }}</td>
+                    <td class="font-mono highlight">{{ row.simulated ? row.simulated.meanQueue.toFixed(4) : '-' }}</td>
+                    <td class="font-mono" [class.text-warn]="row.qErrorPct > 15">
+                      {{ row.simulated ? row.qErrorPct.toFixed(1) + '%' : '-' }}
+                    </td>
+                    <td class="font-mono">{{ row.analytical.expectedUtilization.toFixed(4) }}</td>
+                    <td class="font-mono highlight">{{ row.simulated ? row.simulated.utilization.toFixed(4) : '-' }}</td>
+                    <td class="font-mono" [class.text-warn]="row.uErrorPct > 10">
+                      {{ row.simulated ? row.uErrorPct.toFixed(1) + '%' : '-' }}
+                    </td>
+                    <td>
+                      @if (row.simulated) {
+                        <span class="badge-pass">ЗБІГАЄТЬСЯ</span>
+                      } @else {
+                        <span class="badge-na">Н/Д</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <!-- TAB 2: DETAILED ELEMENTS TABLE -->
+        @if (activeTab === 'ELEMENTS') {
+          <div class="elements-view">
+            @if (simService.lastReport(); as report) {
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Назва</th>
+                    <th>Тип</th>
+                    <th>Надійшло</th>
+                    <th>Вийшло</th>
+                    <th>Відмови</th>
+                    <th>P<sub>відмови</sub></th>
+                    <th>Сер. черга (L<sub>avg</sub>)</th>
+                    <th>Макс. черга</th>
+                    <th>Сер. час (W, од. часу)</th>
+                    <th>Завантаження (&eta;)</th>
+                    <th>Канали</th>
+                    <th>Блокування</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (elem of report.elements; track elem.id) {
+                    <tr>
+                      <td class="font-mono">#{{ elem.id }}</td>
+                      <td><strong>{{ elem.name }}</strong></td>
+                      <td><span class="type-pill">{{ elem.type }}</span></td>
+                      <td class="font-mono">{{ elem.type === 'Create' ? '-' : elem.totalArrivals }}</td>
+                      <td class="font-mono">{{ elem.quantity }}</td>
+                      <td class="font-mono">{{ elem.failure }}</td>
+                      <td class="font-mono">{{ (elem.type === 'Create' && elem.failure === 0) || elem.type === 'Dispose' ? '-' : elem.failureProbability.toFixed(4) }}</td>
+                      <td class="font-mono">{{ elem.hasQueueMetrics ? elem.meanQueue.toFixed(4) : '-' }}</td>
+                      <td class="font-mono">{{ elem.hasQueueMetrics ? elem.maxQueue : '-' }}</td>
+                      <td class="font-mono">{{ (elem.type === 'Queue' || elem.type === 'Dispose') ? (elem.meanWaitTime ?? 0).toFixed(4) : '-' }}</td>
+                      <td class="font-mono highlight">{{ elem.type === 'Process' ? elem.utilization.toFixed(4) : '-' }}</td>
+                      <td class="font-mono">{{ elem.type === 'Process' ? elem.channelsCount : '-' }}</td>
+                      <td class="font-mono">{{ elem.blockedCount ? elem.blockedCount + (elem.blockedRatio ? ' (' + (elem.blockedRatio * 100).toFixed(1) + '%)' : '') : '-' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+
+              @if (report.lifetimeByType && objectKeys(report.lifetimeByType).length > 0) {
+                <div class="lifetime-by-type-section">
+                  <span class="section-title">Середній час перебування в системі за типом заявки</span>
+                  <div class="type-stats-grid">
+                    @for (typeKey of objectKeys(report.lifetimeByType); track typeKey) {
+                      <div class="type-stat-card">
+                        <span class="type-stat-title">Тип #{{ typeKey }}</span>
+                        <strong class="type-stat-val">{{ report.lifetimeByType[+typeKey].toFixed(3) }} од. часу</strong>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        }
+
+        <!-- TAB 3: DYNAMIC TIME-SERIES CHARTS -->
+        @if (activeTab === 'CHARTS') {
+          <div class="charts-view">
+            <div class="chart-controls">
+              <span class="chart-label">Показник на графіку:</span>
+              <button
+                class="chart-toggle-btn"
+                [class.active]="chartMetric === 'QUEUE'"
+                (click)="setChartMetric('QUEUE')"
+              >
+                Довжина черги L(t)
+              </button>
+              <button
+                class="chart-toggle-btn"
+                [class.active]="chartMetric === 'UTILIZATION'"
+                (click)="setChartMetric('UTILIZATION')"
+              >
+                Завантаження каналів &eta;(t)
+              </button>
+            </div>
+
+            <div class="chart-canvas-wrapper">
+              <canvas #chartCanvas class="chart-canvas"></canvas>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-primary" (click)="onClose()">Закрити</button>
+      </div>
+    </div>
+  </div>
+}

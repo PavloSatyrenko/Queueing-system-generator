@@ -1,0 +1,65 @@
+@if (simService.isActionLogModalOpen()) {
+    <div class="modal-backdrop" (click)="onCloseModal()">
+        <div class="modal-container" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <h2>Журнал дій симуляції</h2>
+                    <span class="subtitle">Останні {{ displayedEntries().length }} з 200 можливих записів (новіші зверху)</span>
+                </div>
+                <div class="header-actions">
+                    <button
+                        class="btn-clear"
+                        (click)="onClearLog()"
+                        [disabled]="displayedEntries().length === 0"
+                        title="Очистити журнал">
+                        Очистити
+                    </button>
+                    <button class="btn-close" (click)="onCloseModal()" title="Закрити">&times;</button>
+                </div>
+            </div>
+
+            <div class="modal-body">
+                @if (displayedEntries().length === 0) {
+                    <div class="empty-state">
+                        Подій ще немає. Запустіть симуляцію або виконайте крок, щоб побачити історію дій.
+                    </div>
+                } @else {
+                    <div class="log-table-wrapper">
+                        <table class="log-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-seq">#</th>
+                                    <th class="col-time">Час (t, од. часу)</th>
+                                    <th class="col-type">Подія</th>
+                                    <th class="col-route">Елементи</th>
+                                    <th class="col-tx">Заявка</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (entry of displayedEntries(); track entry.sequenceNumber) {
+                                    <tr>
+                                        <td class="col-seq mono">{{ entry.sequenceNumber }}</td>
+                                        <td class="col-time mono">{{ entry.time.toFixed(4) }}</td>
+                                        <td class="col-type">
+                                            <span class="event-badge" [ngClass]="getEventBadgeClass(entry.eventType)">
+                                                {{ getEventTypeLabel(entry.eventType) }}
+                                            </span>
+                                        </td>
+                                        <td class="col-route">
+                                            <span class="node-name">{{ entry.sourceName }}</span>
+                                            @if (entry.targetName) {
+                                                <span class="arrow">&#8594;</span>
+                                                <span class="node-name">{{ entry.targetName }}</span>
+                                            }
+                                        </td>
+                                        <td class="col-tx mono">{{ entry.transactionLabel || "—" }}</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
