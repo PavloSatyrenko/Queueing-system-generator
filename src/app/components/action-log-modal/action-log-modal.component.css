@@ -1,0 +1,209 @@
+.modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: 100vh;
+    background: rgb(16, 18, 22, 0.72);
+}
+
+.modal-container {
+    display: flex;
+    flex-direction: column;
+    width: 90vw;
+    max-width: 1080px;
+    max-height: 86vh;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: #cfd4dc;
+    background: #25282e;
+    border: 1px solid #393e47;
+    border-radius: 7px;
+    box-shadow: 0 8px 24px rgb(0, 0, 0, 0.45);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 21px;
+    background: #1f2227;
+    border-bottom: 1px solid #393e47;
+}
+
+.modal-title-group h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #e2e5ea;
+}
+
+.subtitle {
+    font-size: 13px;
+    color: #959ca8;
+}
+
+.header-actions {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+}
+
+.btn-clear {
+    padding: 6px 11px;
+    font-size: 13px;
+    color: #cfd4dc;
+    cursor: pointer;
+    background: #2f333b;
+    border: 1px solid #3f4550;
+    border-radius: 5px;
+}
+
+.btn-clear:hover:not(:disabled) {
+    color: #e2e5ea;
+    background: #393e47;
+}
+
+.btn-clear:disabled {
+    cursor: default;
+    opacity: 0.45;
+}
+
+.btn-close {
+    padding: 5px 9px;
+    font-size: 24px;
+    line-height: 1;
+    color: #959ca8;
+    cursor: pointer;
+    background: none;
+    border: none;
+    border-radius: 5px;
+}
+
+.btn-close:hover {
+    color: #e2e5ea;
+    background: #2f333b;
+}
+
+.modal-body {
+    flex: 1;
+    padding: 15px 21px;
+    overflow-y: auto;
+}
+
+.empty-state {
+    padding: 42px 21px;
+    font-size: 14px;
+    color: #959ca8;
+    text-align: center;
+}
+
+.log-table-wrapper {
+    overflow: hidden;
+    background: #1f2227;
+    border: 1px solid #343841;
+    border-radius: 5px;
+}
+
+.log-table {
+    width: 100%;
+    font-size: 13px;
+    border-collapse: collapse;
+}
+
+.log-table thead th {
+    padding: 9px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #959ca8;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    background: #282c33;
+    border-bottom: 1px solid #343841;
+}
+
+.log-table tbody tr {
+    border-bottom: 1px solid #2b2f37;
+}
+
+.log-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.log-table tbody tr:hover {
+    background: #262a31;
+}
+
+.log-table td {
+    padding: 8px 11px;
+    vertical-align: middle;
+}
+
+.mono {
+    font-family: Consolas, "Courier New", monospace;
+}
+
+.col-seq {
+    width: 72px;
+    color: #959ca8;
+}
+
+.col-time {
+    width: 142px;
+    color: #cfd4dc;
+}
+
+.col-type {
+    width: 156px;
+}
+
+.col-tx {
+    width: 190px;
+    color: #959ca8;
+}
+
+.event-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 3px;
+}
+
+.badge-primary {
+    color: #7ab3ef;
+    background: rgb(110, 164, 222, 0.14);
+    border: 1px solid rgb(110, 164, 222, 0.35);
+}
+
+.badge-success {
+    color: #6cc98a;
+    background: rgb(108, 201, 138, 0.14);
+    border: 1px solid rgb(108, 201, 138, 0.35);
+}
+
+.badge-danger {
+    color: #e57373;
+    background: rgb(229, 115, 115, 0.14);
+    border: 1px solid rgb(229, 115, 115, 0.35);
+}
+
+.badge-neutral {
+    color: #cfd4dc;
+    background: rgb(207, 212, 220, 0.1);
+    border: 1px solid rgb(207, 212, 220, 0.25);
+}
+
+.node-name {
+    font-weight: 500;
+    color: #e2e5ea;
+}
+
+.arrow {
+    margin: 0 6px;
+    color: #6ea4de;
+}
