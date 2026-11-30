@@ -22,4 +22,24 @@ body {
     font-size: 14px;
     color: #e2e5ea;
     background-color: #1c1e22;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #1f2227;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #3b4048;
+    border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #555c68;
 }
