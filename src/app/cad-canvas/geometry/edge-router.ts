@@ -364,8 +364,6 @@ export class EdgeRouter {
                 ? { x: targetPort.x, y: targetPort.y }
                 : { x: targetNode.x, y: targetNode.y + targetNode.height / 2 };
 
-            const isQueueToProcessEdge: boolean = this.isQueueProcessNodePair(sourceNode, targetNode, "out", "in");
-
             const routedPath: RoutedEdgePath = this.routeSingleEdge(
                 startPoint,
                 endPoint,
@@ -375,7 +373,6 @@ export class EdgeRouter {
                 targetNode.id,
                 obstacles,
                 occupiedSegments,
-                isQueueToProcessEdge,
             );
 
             visualEdge.setRoutedPath(routedPath);
@@ -662,18 +659,6 @@ export class EdgeRouter {
         nodes: VisualNode[],
     ): RoutedEdgePath {
         const obstacles: NodeObstacleRect[] = this.buildObstacleRects(nodes);
-        const sourceNode: VisualNode | undefined = nodes.find(
-            (candidateNode: VisualNode): boolean => candidateNode.id === sourceNodeId,
-        );
-        const targetNode: VisualNode | undefined = targetNodeId
-            ? nodes.find((candidateNode: VisualNode): boolean => candidateNode.id === targetNodeId)
-            : undefined;
-        const isQueueToProcessEdge: boolean = this.isQueueProcessNodePair(
-            sourceNode,
-            targetNode,
-            sourcePortType,
-            targetPortType,
-        );
 
         return this.routeSingleEdge(
             startPoint,
@@ -684,25 +669,7 @@ export class EdgeRouter {
             targetNodeId,
             obstacles,
             [],
-            isQueueToProcessEdge,
         );
-    }
-
-    private static isQueueProcessNodePair(
-        sourceNode: VisualNode | undefined,
-        targetNode: VisualNode | undefined,
-        sourcePortType: "in" | "out",
-        targetPortType: "in" | "out" | "free",
-    ): boolean {
-        if (sourcePortType === "out" && sourceNode?.type === "Queue") {
-            return targetPortType === "free" || targetNode?.type === "Process";
-        }
-
-        if (sourcePortType === "in" && targetPortType === "out" && sourceNode?.type === "Process") {
-            return targetNode?.type === "Queue";
-        }
-
-        return false;
     }
 
     private static buildObstacleRects(nodes: VisualNode[]): NodeObstacleRect[] {
@@ -742,29 +709,9 @@ export class EdgeRouter {
         targetNodeId: string | null,
         obstacles: NodeObstacleRect[],
         occupiedSegments: OrthogonalSegment[],
-        isQueueToProcessEdge: boolean = false,
     ): RoutedEdgePath {
         const startExitSign: number = sourcePortType === "out" ? 1 : -1;
         const endApproachSign: number = targetPortType === "in" ? 1 : targetPortType === "out" ? -1 : 0;
-
-        if (isQueueToProcessEdge) {
-            const isForwardOriented: boolean =
-                sourcePortType === "out" ? endPoint.x >= startPoint.x : startPoint.x >= endPoint.x;
-
-            if (
-                isForwardOriented &&
-                !this.doesLinearSegmentHitAnyObstacle(
-                    startPoint,
-                    endPoint,
-                    obstacles,
-                    this.HARD_NODE_CLEARANCE,
-                    sourceNodeId,
-                    targetNodeId,
-                )
-            ) {
-                return new RoutedEdgePath([startPoint, endPoint], 0);
-            }
-        }
 
         if (
             targetPortType !== "free" &&
@@ -851,9 +798,8 @@ export class EdgeRouter {
 
         const rawWaypoints: Point[] = [startPoint, startStub, ...interiorPoints, endStub, endPoint];
         const simplifiedWaypoints: Point[] = this.simplifyOrthogonalWaypoints(rawWaypoints);
-        const cornerRadius: number = isQueueToProcessEdge ? 0 : 12;
 
-        return new RoutedEdgePath(simplifiedWaypoints, cornerRadius);
+        return new RoutedEdgePath(simplifiedWaypoints);
     }
 
     private static computeAdaptiveStubDistance(
@@ -1308,92 +1254,6 @@ export class EdgeRouter {
         }
 
         return false;
-    }
-
-    private static doesLinearSegmentHitAnyObstacle(
-        startPoint: Point,
-        endPoint: Point,
-        obstacles: NodeObstacleRect[],
-        clearanceMargin: number,
-        exemptSourceNodeId: string | null,
-        exemptTargetNodeId: string | null,
-    ): boolean {
-        for (const obstacle of obstacles) {
-            if (
-                (exemptSourceNodeId && obstacle.id === exemptSourceNodeId) ||
-                (exemptTargetNodeId && obstacle.id === exemptTargetNodeId)
-            ) {
-                continue;
-            }
-
-            const rectLeft: number = obstacle.left - clearanceMargin;
-            const rectRight: number = obstacle.right + clearanceMargin;
-            const rectTop: number = obstacle.top - clearanceMargin;
-            const rectBottom: number = obstacle.bottom + clearanceMargin;
-
-            if (this.doesSegmentIntersectRect(startPoint, endPoint, rectLeft, rectTop, rectRight, rectBottom)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static doesSegmentIntersectRect(
-        startPoint: Point,
-        endPoint: Point,
-        rectLeft: number,
-        rectTop: number,
-        rectRight: number,
-        rectBottom: number,
-    ): boolean {
-        const deltaX: number = endPoint.x - startPoint.x;
-        const deltaY: number = endPoint.y - startPoint.y;
-        const edgeNormals: number[] = [-deltaX, deltaX, -deltaY, deltaY];
-        const edgeDistances: number[] = [
-            startPoint.x - rectLeft,
-            rectRight - startPoint.x,
-            startPoint.y - rectTop,
-            rectBottom - startPoint.y,
-        ];
-
-        let minimumRatio: number = 0;
-        let maximumRatio: number = 1;
-
-        for (let edgeIndex: number = 0; edgeIndex < 4; edgeIndex++) {
-            const projection: number = edgeNormals[edgeIndex];
-            const boundaryDistance: number = edgeDistances[edgeIndex];
-
-            if (Math.abs(projection) < 1e-9) {
-                if (boundaryDistance <= 0) {
-                    return false;
-                }
-
-                continue;
-            }
-
-            const intersectionRatio: number = boundaryDistance / projection;
-
-            if (projection < 0) {
-                if (intersectionRatio > maximumRatio) {
-                    return false;
-                }
-
-                if (intersectionRatio > minimumRatio) {
-                    minimumRatio = intersectionRatio;
-                }
-            } else {
-                if (intersectionRatio < minimumRatio) {
-                    return false;
-                }
-
-                if (intersectionRatio < maximumRatio) {
-                    maximumRatio = intersectionRatio;
-                }
-            }
-        }
-
-        return minimumRatio <= maximumRatio;
     }
 
     private static computeCollinearOverlapLength(

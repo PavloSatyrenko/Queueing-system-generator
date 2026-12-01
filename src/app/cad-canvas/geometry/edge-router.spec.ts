@@ -71,7 +71,7 @@ describe("RoutedEdgePath and EdgeRouter", (): void => {
         expect(routedPath!.distanceToPoint(midpointOnObstacleCenter)).toBeGreaterThan(20);
     });
 
-    it("should route Queue-to-Process connection as a direct straight segment without bends", (): void => {
+    it("should route Queue-to-Process connection as orthogonal segments with rounded corners", (): void => {
         const queueNode: VisualNode = new VisualNode("q1", 1, "Queue", "Queue 1", 0, 50);
         const processNode: VisualNode = new VisualNode("p1", 2, "Process", "SMO 1", 260, 170);
 
@@ -88,20 +88,21 @@ describe("RoutedEdgePath and EdgeRouter", (): void => {
         const routedPath: RoutedEdgePath | null = queueToProcessEdge.getPath(nodesMap);
 
         expect(routedPath).not.toBeNull();
-        expect(routedPath!.waypoints.length).toBe(2);
-        expect(routedPath!.cornerRadius).toBe(0);
-        expect(routedPath!.waypoints[0]).toEqual({
-            x: queueNode.x + queueNode.width,
-            y: queueNode.y + queueNode.height / 2,
-        });
-        expect(routedPath!.waypoints[1]).toEqual({
-            x: processNode.x,
-            y: processNode.y + processNode.height / 2,
-        });
+        expect(routedPath!.waypoints.length).toBeGreaterThan(2);
+        expect(routedPath!.cornerRadius).toBe(12);
+
+        for (let waypointIndex: number = 1; waypointIndex < routedPath!.waypoints.length; waypointIndex++) {
+            const previousWaypoint: Point = routedPath!.waypoints[waypointIndex - 1];
+            const currentWaypoint: Point = routedPath!.waypoints[waypointIndex];
+            const isHorizontal: boolean = Math.abs(previousWaypoint.y - currentWaypoint.y) < 1e-6;
+            const isVertical: boolean = Math.abs(previousWaypoint.x - currentWaypoint.x) < 1e-6;
+
+            expect(isHorizontal || isVertical).toBe(true);
+        }
 
         const previewPath: RoutedEdgePath = EdgeRouter.routePreviewEdge(
             routedPath!.waypoints[0],
-            routedPath!.waypoints[1],
+            routedPath!.waypoints[routedPath!.waypoints.length - 1],
             "out",
             "in",
             queueNode.id,
@@ -109,7 +110,7 @@ describe("RoutedEdgePath and EdgeRouter", (): void => {
             nodesList,
         );
 
-        expect(previewPath.waypoints.length).toBe(2);
-        expect(previewPath.cornerRadius).toBe(0);
+        expect(previewPath.waypoints.length).toBeGreaterThan(2);
+        expect(previewPath.cornerRadius).toBe(12);
     });
 });
