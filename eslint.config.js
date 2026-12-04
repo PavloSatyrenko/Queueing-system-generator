@@ -22,6 +22,13 @@ export default tseslint.config(
                     style: "kebab-case",
                 },
             ],
+            "@angular-eslint/no-output-native": "off",
+            "@typescript-eslint/no-inferrable-types": "off",
+            "@angular-eslint/no-output-on-prefix": "off",
+            "@typescript-eslint/consistent-type-definitions": "off",
+            eqeqeq: ["error", "always"],
+            quotes: ["error", "double"],
+            "@angular-eslint/component-class-suffix": "off"
         },
     },
     {
