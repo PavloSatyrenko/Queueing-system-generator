@@ -4,7 +4,7 @@
     <div class="inspector-header">
       <div class="header-top">
         <span class="type-pill" [attr.data-type]="node.type">{{ node.type }}</span>
-        <span class="node-id">#{{ node.id }}</span>
+        <span class="node-id" [title]="'#' + node.id">#{{ node.id }}</span>
       </div>
       <input
         class="node-name-input"
@@ -643,7 +643,7 @@
     <div class="inspector-header">
       <div class="header-top">
         <span class="type-pill" data-type="Edge">Маршрутний зв'язок</span>
-        <span class="node-id">#{{ edge.id }}</span>
+        <span class="node-id" [title]="'#' + edge.id">#{{ edge.id }}</span>
       </div>
       <div class="connection-endpoints">
         <strong>{{ getTargetNodeName(edge.sourceNodeId) }}</strong>
