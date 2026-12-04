@@ -29,16 +29,20 @@
 
 .header-top {
     display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
     align-items: center;
     justify-content: space-between;
 }
 
 .type-pill {
+    flex-shrink: 0;
     padding: 2px 8px;
     font-size: 11.5px;
     font-weight: 600;
     color: #6ea4de;
     text-transform: uppercase;
+    white-space: nowrap;
     background-color: #25282e;
     border: 1px solid #393e47;
     border-radius: 3px;
@@ -70,9 +74,13 @@
 }
 
 .node-id {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-family: monospace;
     font-size: 11.5px;
     color: #79818e;
+    white-space: nowrap;
 }
 
 .node-name-input {
@@ -92,7 +100,8 @@
 
 .connection-endpoints {
     display: flex;
-    gap: 9px;
+    flex-wrap: wrap;
+    gap: 4px 9px;
     align-items: center;
     padding: 2px 0;
     font-size: 13px;
