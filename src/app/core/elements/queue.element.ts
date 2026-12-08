@@ -1,7 +1,6 @@
 import { Element } from "./element.base";
 import { EntityTraceEntry, Transaction, QueueDiscipline } from "../entities/transaction";
 import { Process } from "./process.element";
-import { RouteBlockingConfig } from "./route-blocking";
 
 interface DownstreamProcessorCandidate {
     processor: Process;
@@ -51,7 +50,7 @@ export class QueueElement extends Element {
         this.maxObservedQueue = Math.max(this.maxObservedQueue, this.waitingQueue.length);
     }
 
-    public override canAccept(transaction?: Transaction): boolean {
+    public override canAccept(): boolean {
         if (this.waitingQueue.length === 0 && this.findFreeDownstreamProcessor() !== null) {
             return true;
         }
@@ -154,7 +153,6 @@ export class QueueElement extends Element {
         sourcePortId: string = "out-0",
         targetPortId: string = "in-0",
         mutateTypeId?: number,
-        _blocking?: RouteBlockingConfig,
     ): void {
         super.connectTo(
             targetElement,
@@ -312,10 +310,7 @@ export class QueueElement extends Element {
         switchedTransaction.recordEntry(targetQueue.id, targetQueue.name, switchTime);
 
         targetQueue.insertByDiscipline(switchedTransaction);
-        targetQueue.maxObservedQueue = Math.max(
-            targetQueue.maxObservedQueue,
-            targetQueue.waitingQueue.length,
-        );
+        targetQueue.maxObservedQueue = Math.max(targetQueue.maxObservedQueue, targetQueue.waitingQueue.length);
         QueueElement.totalJockeyingSwitches += 1;
 
         sourceQueue.emitEvent({
