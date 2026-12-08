@@ -188,7 +188,7 @@ export class CanvasStateService implements OnDestroy {
 
         const downloadAnchorElement: HTMLAnchorElement = document.createElement("a");
         downloadAnchorElement.href = objectDownloadUrl;
-        downloadAnchorElement.download = `stetsenko_qn_topology_${Date.now()}.json`;
+        downloadAnchorElement.download = `simnet_cad_topology_${Date.now()}.json`;
         downloadAnchorElement.click();
 
         setTimeout((): void => {
