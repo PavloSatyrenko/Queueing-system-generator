@@ -5,7 +5,7 @@ import { QueueElement } from "../elements/queue.element";
 import { Process } from "../elements/process.element";
 import { Dispose } from "../elements/dispose.element";
 import { Element } from "../elements/element.base";
-import { SimulationReport, EventStepRecord } from "./simulation-stats";
+import { SimulationReport, EventStepRecord, ElementStatRecord } from "./simulation-stats";
 
 function buildLinearPipelineModel(): Model {
     const sourceElement: Create = new Create("Arrivals", 2);
@@ -81,5 +81,39 @@ describe("Model", (): void => {
 
         expect(report.totalBlockedEvents).toBeGreaterThan(0);
         expect(report.totalEventsProcessed).toBeGreaterThan(10);
+    });
+
+    it("should compute Create failure probability accurately under DROP policy", (): void => {
+        const sourceElement: Create = new Create("Source", 1);
+        sourceElement.distribution = "const";
+        sourceElement.allRoutesBlockedPolicy = "DROP";
+
+        const disposeElement: Dispose = new Dispose("Sink");
+        sourceElement.connectTo(disposeElement, 1, 1, 1, "out-0", "in-0", undefined, {
+            mode: "EXPRESSION",
+            expression: "true",
+        });
+
+        const model: Model = new Model([sourceElement, disposeElement]);
+        const report: SimulationReport = model.simulate(10, 5);
+        const sourceRecord: ElementStatRecord = report.elements[0];
+
+        expect(sourceRecord.quantity).toBe(10);
+        expect(sourceRecord.failure).toBe(10);
+        expect(sourceRecord.failureProbability).toBeCloseTo(1.0, 5);
+    });
+
+    it("should guard against infinite zero-delta simulation loops", (): void => {
+        const zeroDelaySource: Create = new Create("ZeroSource", 0);
+        zeroDelaySource.distribution = "const";
+
+        const disposeElement: Dispose = new Dispose("Sink");
+        zeroDelaySource.connectTo(disposeElement, 1);
+
+        const model: Model = new Model([zeroDelaySource, disposeElement]);
+        const report: SimulationReport = model.simulate(100, 10);
+
+        expect(report.actualModelTime).toBe(0);
+        expect(report.totalEventsProcessed).toBe(10000);
     });
 });

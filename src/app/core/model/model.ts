@@ -10,6 +10,8 @@ import { SimulationReport, ElementStatRecord, EventStepRecord, TimeSamplePoint }
 export type SchedulingAlgorithm = "LINEAR_SCAN" | "EVENT_CALENDAR";
 
 export class Model {
+    private static readonly MAX_CONSECUTIVE_ZERO_DELTA_STEPS: number = 10000;
+
     public elements: Element[] = [];
     public tcurr: number = 0;
     public tnext: number = 0;
@@ -306,11 +308,23 @@ export class Model {
         this.setSampleStep(sampleInterval);
         this.init();
 
+        let consecutiveZeroDeltaSteps: number = 0;
+
         while (this.tcurr < maxTime) {
             const stepResult: EventStepRecord | null = this.step(maxTime);
 
             if (!stepResult) {
                 break;
+            }
+
+            if (stepResult.delta <= 1e-12) {
+                consecutiveZeroDeltaSteps += 1;
+
+                if (consecutiveZeroDeltaSteps >= Model.MAX_CONSECUTIVE_ZERO_DELTA_STEPS) {
+                    break;
+                }
+            } else {
+                consecutiveZeroDeltaSteps = 0;
             }
         }
 
@@ -388,7 +402,7 @@ export class Model {
             }
 
             const failureDenominator: number =
-                element instanceof Create ? element.quantity + element.failure : element.totalArrivals;
+                element instanceof Create ? element.quantity : element.totalArrivals;
 
             return {
                 id: element.id,

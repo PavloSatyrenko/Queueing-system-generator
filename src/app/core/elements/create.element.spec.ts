@@ -3,6 +3,7 @@ import { Create } from "./create.element";
 import { Dispose } from "./dispose.element";
 import { QueueElement } from "./queue.element";
 import { Element } from "./element.base";
+import { Transaction } from "../entities/transaction";
 
 describe("Create Element", (): void => {
     beforeEach((): void => {
@@ -48,7 +49,7 @@ describe("Create Element", (): void => {
 
         generatorElement.initEmission(0);
         generatorElement.tcurr = 1.0;
-        generatorElement.outAct();
+        const blockedTransaction: Transaction = generatorElement.outAct();
 
         expect(generatorElement.isBlocked).toBe(true);
         expect(generatorElement.blockedState).toBe(1);
@@ -60,6 +61,9 @@ describe("Create Element", (): void => {
 
         expect(wasUnblocked).toBe(true);
         expect(generatorElement.isBlocked).toBe(false);
+        expect(generatorElement.quantity).toBe(1);
+        expect(boundedQueue.waitingQueue.length).toBe(1);
+        expect(boundedQueue.waitingQueue[0].id).toBe(blockedTransaction.id);
         expect(generatorElement.getBlockedRatio(3.0)).toBeCloseTo(2.0 / 3.0, 4);
     });
 });

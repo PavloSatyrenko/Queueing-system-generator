@@ -15,6 +15,7 @@ export class Create extends Element {
     public typeDistribution: EntityTypeConfig[] = [];
     public isBlocked: boolean = false;
     public blockedTimeAccumulator: number = 0;
+    private pendingBlockedTransaction: Transaction | null = null;
 
     public constructor(name: string = "CREATOR", delayMean: number = 2.0) {
         super(name, delayMean);
@@ -26,6 +27,7 @@ export class Create extends Element {
         this.tcurr = startTime;
         this.isBlocked = false;
         this.blockedState = 0;
+        this.pendingBlockedTransaction = null;
 
         const hasValidInitialDelay: boolean =
             this.initialDelay !== null && this.initialDelay !== undefined && Number.isFinite(Number(this.initialDelay));
@@ -119,6 +121,7 @@ export class Create extends Element {
                 if (this.allRoutesBlockedPolicy === "BLOCK") {
                     this.isBlocked = true;
                     this.blockedState = 1;
+                    this.pendingBlockedTransaction = generatedTransaction;
                     this.tnext = Infinity;
                     this.state = 0;
 
@@ -154,12 +157,19 @@ export class Create extends Element {
             }
         }
 
+        this.completeEmission(generatedTransaction, selectedRoute);
+
+        return generatedTransaction;
+    }
+
+    private completeEmission(emittedTransaction: Transaction, selectedRoute: RouteConnection | null): void {
         this.quantity += 1;
         this.isBlocked = false;
         this.blockedState = 0;
+        this.pendingBlockedTransaction = null;
 
-        generatedTransaction.recordEntry(this.id, this.name, this.tcurr);
-        generatedTransaction.recordDeparture(this.id, this.tcurr);
+        emittedTransaction.recordEntry(this.id, this.name, this.tcurr);
+        emittedTransaction.recordDeparture(this.id, this.tcurr);
 
         if (this.maxQuantity > 0 && this.quantity >= this.maxQuantity) {
             this.tnext = Infinity;
@@ -171,14 +181,12 @@ export class Create extends Element {
 
         this.emitEvent({
             sourceElement: this,
-            transaction: generatedTransaction,
+            transaction: emittedTransaction,
             eventType: "DEPARTURE",
             time: this.tcurr,
         });
 
-        this.dispatchEntity(generatedTransaction, selectedRoute);
-
-        return generatedTransaction;
+        this.dispatchEntity(emittedTransaction, selectedRoute);
     }
 
     public tryUnblock(): boolean {
@@ -188,21 +196,29 @@ export class Create extends Element {
             return false;
         }
 
-        if (this.outgoingRoutes.length > 0 && !this.selectOutgoingRoute()) {
-            return false;
-        }
+        const heldTransaction: Transaction =
+            this.pendingBlockedTransaction ??
+            new Transaction(this.tcurr, this.entityTypeLabel, 0, 1);
 
-        this.isBlocked = false;
-        this.blockedState = 0;
+        let selectedRoute: RouteConnection | null = null;
+
+        if (this.outgoingRoutes.length > 0) {
+            selectedRoute = this.selectOutgoingRoute(heldTransaction);
+
+            if (!selectedRoute) {
+                return false;
+            }
+        }
 
         this.emitEvent({
             sourceElement: this,
+            targetElement: selectedRoute?.targetElement ?? this.nextElement ?? undefined,
+            transaction: heldTransaction,
             eventType: "UNBLOCKED",
             time: this.tcurr,
         });
 
-        this.tnext = this.tcurr;
-        this.outAct();
+        this.completeEmission(heldTransaction, selectedRoute);
 
         return true;
     }
@@ -250,6 +266,7 @@ export class Create extends Element {
         super.reset();
         this.isBlocked = false;
         this.blockedTimeAccumulator = 0;
+        this.pendingBlockedTransaction = null;
     }
 
     public override printResult(): string {
