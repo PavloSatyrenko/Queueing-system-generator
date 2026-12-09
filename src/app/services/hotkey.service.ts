@@ -181,6 +181,16 @@ export class HotkeyService {
             return false;
         }
 
+        if (this.simulationControllerService.isActionLogModalOpen()) {
+            if (this.isEscapeKey(keyboardEvent)) {
+                keyboardEvent.preventDefault();
+                this.simulationControllerService.closeActionLogModal();
+                return true;
+            }
+
+            return false;
+        }
+
         if (this.isHelpToggleKey(keyboardEvent)) {
             keyboardEvent.preventDefault();
             this.toggleHelpModal();

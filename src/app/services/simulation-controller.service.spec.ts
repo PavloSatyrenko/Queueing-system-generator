@@ -37,6 +37,12 @@ describe("SimulationControllerService", (): void => {
         expect(controllerService.lastReport()).not.toBeNull();
         expect(controllerService.isReportModalOpen()).toBe(true);
         expect(controllerService.totalEvents()).toBeGreaterThan(0);
+
+        const originalExecutionTimeMs: number = controllerService.lastReport()!.wallClockExecutionTimeMs;
+        controllerService.closeReportModal();
+        controllerService.openReportModal();
+
+        expect(controllerService.lastReport()!.wallClockExecutionTimeMs).toBe(originalExecutionTimeMs);
     });
 
     it("should support manual scheduling algorithm toggle, step execution, and reset", (): void => {

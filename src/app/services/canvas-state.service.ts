@@ -1,4 +1,5 @@
-import { Injectable, OnDestroy, signal } from "@angular/core";
+import { Injectable, OnDestroy, WritableSignal, signal } from "@angular/core";
+import { Point } from "../cad-canvas/geometry/point";
 import { CanvasManager, SelectionTarget } from "../cad-canvas/canvas-manager";
 import { VisualNode } from "../cad-canvas/visual-elements/visual-node";
 import { VisualEdge } from "../cad-canvas/visual-elements/visual-edge";
@@ -12,12 +13,12 @@ export class CanvasStateService implements OnDestroy {
 
     public canvasManager: CanvasManager = new CanvasManager();
 
-    public selectedTarget = signal<SelectionTarget>(null);
-    public nodesCount = signal<number>(0);
-    public edgesCount = signal<number>(0);
-    public zoom = signal<number>(1.0);
-    public edgeParamsRevision = signal<number>(0);
-    public connectionWarning = signal<string>("");
+    public selectedTarget: WritableSignal<SelectionTarget> = signal<SelectionTarget>(null);
+    public nodesCount: WritableSignal<number> = signal<number>(0);
+    public edgesCount: WritableSignal<number> = signal<number>(0);
+    public zoom: WritableSignal<number> = signal<number>(1.0);
+    public edgeParamsRevision: WritableSignal<number> = signal<number>(0);
+    public connectionWarning: WritableSignal<string> = signal<string>("");
 
     private warningTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
@@ -101,6 +102,8 @@ export class CanvasStateService implements OnDestroy {
             defaultParameters["delayDev"] = 0.0;
             defaultParameters["entityTypeLabel"] = "Job";
             defaultParameters["maxQuantity"] = 0;
+            defaultParameters["routingStrategy"] = "PROBABILISTIC";
+            defaultParameters["allRoutesBlockedPolicy"] = "DROP";
         } else if (type === "Queue") {
             defaultParameters["maxqueue"] = 5;
             defaultParameters["queueDiscipline"] = "FIFO";
@@ -110,6 +113,8 @@ export class CanvasStateService implements OnDestroy {
             defaultParameters["delayMean"] = 1.0;
             defaultParameters["delayDev"] = 0.0;
             defaultParameters["channelsCount"] = 1;
+            defaultParameters["routingStrategy"] = "PROBABILISTIC";
+            defaultParameters["allRoutesBlockedPolicy"] = "BLOCK";
         }
 
         const createdNode: VisualNode = new VisualNode(
@@ -172,7 +177,7 @@ export class CanvasStateService implements OnDestroy {
         offsetX: number = 0,
         offsetY: number = 0,
     ): VisualNode {
-        const viewportCenterWorldPoint = this.canvasManager.getViewportCenterWorldPoint();
+        const viewportCenterWorldPoint: Point = this.canvasManager.getViewportCenterWorldPoint();
 
         return this.addNodeAt(
             nodeType,
@@ -234,10 +239,11 @@ export class CanvasStateService implements OnDestroy {
     public importTopologyJson(jsonString: string): void {
         const parsedTopology: TopologyData = TopologySerializer.importFromJson(jsonString);
         const importedNodes: VisualNode[] = parsedTopology.nodes.map(
-            (nodeData) =>
+            (nodeData: TopologyData["nodes"][number]): VisualNode =>
                 new VisualNode(nodeData.id, 0, nodeData.type, nodeData.name, nodeData.x, nodeData.y, nodeData.params),
         );
-        const importedEdges: VisualEdge[] = parsedTopology.edges.map((edgeData) => {
+        const importedEdges: VisualEdge[] = parsedTopology.edges.map(
+            (edgeData: TopologyData["edges"][number]): VisualEdge => {
             const createdEdge: VisualEdge = new VisualEdge(
                 edgeData.id,
                 edgeData.sourceNodeId,
@@ -264,7 +270,8 @@ export class CanvasStateService implements OnDestroy {
             }
 
             return createdEdge;
-        });
+            },
+        );
 
         const importedNodesMap: Map<string, VisualNode> = new Map<string, VisualNode>();
 

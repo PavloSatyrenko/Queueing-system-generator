@@ -61,4 +61,21 @@ describe("HotkeyService", (): void => {
         expect(hotkeyService.handleKeyboardEvent(resetEvent)).toBe(true);
         expect(simulationControllerService.totalEvents()).toBe(0);
     });
+
+    it("should close action log modal on Escape and block background hotkeys", (): void => {
+        const initialNodesCount: number = canvasStateService.nodesCount();
+        simulationControllerService.openActionLogModal();
+
+        expect(simulationControllerService.isActionLogModalOpen()).toBe(true);
+
+        const addNodeEvent: KeyboardEvent = new KeyboardEvent("keydown", { key: "q", code: "KeyQ" });
+
+        expect(hotkeyService.handleKeyboardEvent(addNodeEvent)).toBe(false);
+        expect(canvasStateService.nodesCount()).toBe(initialNodesCount);
+
+        const escapeEvent: KeyboardEvent = new KeyboardEvent("keydown", { key: "Escape", code: "Escape" });
+
+        expect(hotkeyService.handleKeyboardEvent(escapeEvent)).toBe(true);
+        expect(simulationControllerService.isActionLogModalOpen()).toBe(false);
+    });
 });

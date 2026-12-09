@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, signal, inject } from "@angular/core";
+import { Injectable, OnDestroy, WritableSignal, signal, inject } from "@angular/core";
 import { Model } from "../core/model/model";
 import { SimulationReport, EventStepRecord } from "../core/model/simulation-stats";
 import { CanvasStateService } from "./canvas-state.service";
@@ -31,6 +31,7 @@ export interface SimulationActionLogEntry {
 export class SimulationControllerService implements OnDestroy {
     private static readonly CUSTOM_SCHEMAS_STORAGE_KEY: string = "smo_editor_custom_schemas_v1";
     private static readonly MAX_ACTION_LOG_ENTRIES: number = 200;
+    private static readonly MAX_CONSECUTIVE_ZERO_DELTA_STEPS: number = 10000;
 
     private readonly canvasState: CanvasStateService = inject(CanvasStateService);
 
@@ -39,29 +40,32 @@ export class SimulationControllerService implements OnDestroy {
     private actionLogBuffer: SimulationActionLogEntry[] = [];
     private actionLogSequenceCounter: number = 0;
 
-    public mode = signal<"ANIMATED" | "BATCH">("ANIMATED");
-    public isRunning = signal<boolean>(false);
-    public isPaused = signal<boolean>(false);
-    public tcurr = signal<number>(0);
-    public duration = signal<number>(1000);
-    public speed = signal<number>(5);
-    public totalEvents = signal<number>(0);
-    public lastEventDescription = signal<string>("Готово до запуску");
+    public mode: WritableSignal<"ANIMATED" | "BATCH"> = signal<"ANIMATED" | "BATCH">("ANIMATED");
+    public isRunning: WritableSignal<boolean> = signal<boolean>(false);
+    public isPaused: WritableSignal<boolean> = signal<boolean>(false);
+    public tcurr: WritableSignal<number> = signal<number>(0);
+    public duration: WritableSignal<number> = signal<number>(1000);
+    public speed: WritableSignal<number> = signal<number>(5);
+    public totalEvents: WritableSignal<number> = signal<number>(0);
+    public lastEventDescription: WritableSignal<string> = signal<string>("Готово до запуску");
 
-    public lastReport = signal<SimulationReport | null>(null);
-    public isReportModalOpen = signal<boolean>(false);
-    public actionLogEntries = signal<SimulationActionLogEntry[]>([]);
-    public isActionLogModalOpen = signal<boolean>(false);
+    public lastReport: WritableSignal<SimulationReport | null> = signal<SimulationReport | null>(null);
+    public isReportModalOpen: WritableSignal<boolean> = signal<boolean>(false);
+    public actionLogEntries: WritableSignal<SimulationActionLogEntry[]> = signal<SimulationActionLogEntry[]>([]);
+    public isActionLogModalOpen: WritableSignal<boolean> = signal<boolean>(false);
 
-    public schedulingAlgorithm = signal<"LINEAR_SCAN" | "EVENT_CALENDAR">("LINEAR_SCAN");
-    public isAutoCalendar = signal<boolean>(false);
-    public isManualOverride = signal<boolean>(false);
+    public schedulingAlgorithm: WritableSignal<"LINEAR_SCAN" | "EVENT_CALENDAR"> = signal<
+        "LINEAR_SCAN" | "EVENT_CALENDAR"
+    >("LINEAR_SCAN");
+    public isAutoCalendar: WritableSignal<boolean> = signal<boolean>(false);
+    public isManualOverride: WritableSignal<boolean> = signal<boolean>(false);
 
-    public activePresetId = signal<string>("lecture5");
+    public activePresetId: WritableSignal<string> = signal<string>("lecture5");
     public availablePresets: PresetInfo[] = MODEL_PRESETS;
-    public customSchemas = signal<SavedCustomSchema[]>([]);
+    public customSchemas: WritableSignal<SavedCustomSchema[]> = signal<SavedCustomSchema[]>([]);
 
     private animatedTimerId: ReturnType<typeof setTimeout> | null = null;
+    private batchTimerId: ReturnType<typeof setTimeout> | null = null;
     private initBenchmarkTimerId: ReturnType<typeof setTimeout> | null = null;
 
     public constructor() {
@@ -79,9 +83,18 @@ export class SimulationControllerService implements OnDestroy {
             this.initBenchmarkTimerId = null;
         }
 
+        this.clearExecutionTimers();
+    }
+
+    private clearExecutionTimers(): void {
         if (this.animatedTimerId !== null) {
             clearTimeout(this.animatedTimerId);
             this.animatedTimerId = null;
+        }
+
+        if (this.batchTimerId !== null) {
+            clearTimeout(this.batchTimerId);
+            this.batchTimerId = null;
         }
     }
 
@@ -202,10 +215,7 @@ export class SimulationControllerService implements OnDestroy {
     }
 
     public runFast(): void {
-        if (this.animatedTimerId !== null) {
-            clearTimeout(this.animatedTimerId);
-            this.animatedTimerId = null;
-        }
+        this.clearExecutionTimers();
 
         if (this.isRunning()) {
             this.mode.set("BATCH");
@@ -231,12 +241,25 @@ export class SimulationControllerService implements OnDestroy {
         this.isRunning.set(true);
         this.isPaused.set(false);
 
-        setTimeout((): void => {
+        this.batchTimerId = setTimeout((): void => {
+            this.batchTimerId = null;
+            let consecutiveZeroDeltaSteps: number = 0;
+
             while (this.model.tcurr < targetDuration) {
                 const stepResult: EventStepRecord | null = this.model.step(targetDuration);
 
                 if (!stepResult) {
                     break;
+                }
+
+                if (stepResult.delta <= 1e-12) {
+                    consecutiveZeroDeltaSteps += 1;
+
+                    if (consecutiveZeroDeltaSteps >= SimulationControllerService.MAX_CONSECUTIVE_ZERO_DELTA_STEPS) {
+                        break;
+                    }
+                } else {
+                    consecutiveZeroDeltaSteps = 0;
                 }
             }
 
@@ -263,7 +286,10 @@ export class SimulationControllerService implements OnDestroy {
         this.isRunning.set(true);
         this.isPaused.set(false);
 
-        setTimeout((): void => {
+        this.batchTimerId = setTimeout((): void => {
+            this.batchTimerId = null;
+            this.clearActionLog();
+
             const sampleInterval: number = Math.max(1, Math.round(targetDuration / 100));
             const report: SimulationReport = this.model.simulate(targetDuration, sampleInterval);
 
@@ -387,10 +413,7 @@ export class SimulationControllerService implements OnDestroy {
     }
 
     public reset(): void {
-        if (this.animatedTimerId !== null) {
-            clearTimeout(this.animatedTimerId);
-            this.animatedTimerId = null;
-        }
+        this.clearExecutionTimers();
 
         this.isRunning.set(false);
         this.isPaused.set(false);
@@ -602,7 +625,7 @@ export class SimulationControllerService implements OnDestroy {
         const benchmarkData: BenchmarkTopologyData = matchedPreset.createFn();
 
         const visualNodes: VisualNode[] = benchmarkData.visualNodes.map(
-            (nodeItem) =>
+            (nodeItem: BenchmarkTopologyData["visualNodes"][number]): VisualNode =>
                 new VisualNode(
                     nodeItem.id,
                     nodeItem.modelId,
@@ -614,33 +637,35 @@ export class SimulationControllerService implements OnDestroy {
                 ),
         );
 
-        const visualEdges: VisualEdge[] = benchmarkData.visualEdges.map((edgeItem) => {
-            const rawEdgeRecord = edgeItem as {
-                priority?: number;
-                inputEntitiesCount?: number;
-                outputEntitiesCount?: number;
-                mutateTypeId?: number;
-                blocking?: VisualRouteBlockingConfig;
-            };
-            const createdEdge: VisualEdge = new VisualEdge(
-                edgeItem.id,
-                edgeItem.sourceNodeId,
-                edgeItem.targetNodeId,
-                edgeItem.sourcePortId,
-                edgeItem.targetPortId,
-                edgeItem.probability ?? 1.0,
-                rawEdgeRecord.priority ?? 1,
-                rawEdgeRecord.outputEntitiesCount ?? 1,
-                rawEdgeRecord.blocking,
-                rawEdgeRecord.inputEntitiesCount ?? 1,
-            );
+        const visualEdges: VisualEdge[] = benchmarkData.visualEdges.map(
+            (edgeItem: BenchmarkTopologyData["visualEdges"][number]): VisualEdge => {
+                const rawEdgeRecord: {
+                    priority?: number;
+                    inputEntitiesCount?: number;
+                    outputEntitiesCount?: number;
+                    mutateTypeId?: number;
+                    blocking?: VisualRouteBlockingConfig;
+                } = edgeItem;
+                const createdEdge: VisualEdge = new VisualEdge(
+                    edgeItem.id,
+                    edgeItem.sourceNodeId,
+                    edgeItem.targetNodeId,
+                    edgeItem.sourcePortId,
+                    edgeItem.targetPortId,
+                    edgeItem.probability ?? 1.0,
+                    rawEdgeRecord.priority ?? 1,
+                    rawEdgeRecord.outputEntitiesCount ?? 1,
+                    rawEdgeRecord.blocking,
+                    rawEdgeRecord.inputEntitiesCount ?? 1,
+                );
 
-            if (rawEdgeRecord.mutateTypeId !== undefined) {
-                createdEdge.mutateTypeId = rawEdgeRecord.mutateTypeId;
-            }
+                if (rawEdgeRecord.mutateTypeId !== undefined) {
+                    createdEdge.mutateTypeId = rawEdgeRecord.mutateTypeId;
+                }
 
-            return createdEdge;
-        });
+                return createdEdge;
+            },
+        );
 
         this.canvasState.canvasManager.setTopology(visualNodes, visualEdges);
         this.canvasState.nodesCount.set(visualNodes.length);
@@ -666,7 +691,18 @@ export class SimulationControllerService implements OnDestroy {
 
     public openReportModal(): void {
         if (this.model && this.model.elements.length > 0) {
-            const generatedReport: SimulationReport = this.model.generateReport(this.getSafeDuration(), 0);
+            const previousReport: SimulationReport | null = this.lastReport();
+            const preservedExecutionTimeMs: number =
+                previousReport &&
+                previousReport.actualModelTime === this.model.tcurr &&
+                previousReport.totalEventsProcessed === this.model.totalEventsCount
+                    ? previousReport.wallClockExecutionTimeMs
+                    : 0;
+            const generatedReport: SimulationReport = this.model.generateReport(
+                this.getSafeDuration(),
+                preservedExecutionTimeMs,
+            );
+
             this.lastReport.set(generatedReport);
         }
 
