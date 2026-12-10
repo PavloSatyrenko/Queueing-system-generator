@@ -16,8 +16,15 @@ export interface CanvasManagerCallbacks {
     onZoomChanged?: (zoom: number) => void;
 }
 
+interface DirectionalConnectionEndpoints {
+    sourceNodeId: string;
+    targetNodeId: string;
+    sourcePortId: string;
+    targetPortId: string;
+}
+
 export class CanvasManager {
-    private static edgeSeq: number = 0;
+    private static edgeSequence: number = 0;
 
     private canvas!: HTMLCanvasElement;
     private ctx!: CanvasRenderingContext2D;
@@ -267,12 +274,7 @@ export class CanvasManager {
     private resolveDirectionalEndpoints(
         draftPort: VisualPort,
         targetPort: VisualPort,
-    ): {
-        sourceNodeId: string;
-        targetNodeId: string;
-        sourcePortId: string;
-        targetPortId: string;
-    } {
+    ): DirectionalConnectionEndpoints {
         const isStartingFromOutput: boolean = draftPort.type === "out";
 
         return {
@@ -775,7 +777,10 @@ export class CanvasManager {
             );
 
             if (rawSnapPort) {
-                const endpoints = this.resolveDirectionalEndpoints(this.draftSourcePort, rawSnapPort);
+                const endpoints: DirectionalConnectionEndpoints = this.resolveDirectionalEndpoints(
+                    this.draftSourcePort,
+                    rawSnapPort,
+                );
                 const validationResult: { valid: boolean; reason?: string } = this.canConnectNodes(
                     endpoints.sourceNodeId,
                     endpoints.targetNodeId,
@@ -806,10 +811,13 @@ export class CanvasManager {
 
         if (this.isDraftingEdge && this.draftSourcePort) {
             if (this.candidateTargetPort) {
-                const endpoints = this.resolveDirectionalEndpoints(this.draftSourcePort, this.candidateTargetPort);
+                const endpoints: DirectionalConnectionEndpoints = this.resolveDirectionalEndpoints(
+                    this.draftSourcePort,
+                    this.candidateTargetPort,
+                );
 
                 const createdEdge: VisualEdge = new VisualEdge(
-                    `edge-${Date.now()}-${++CanvasManager.edgeSeq}`,
+                    `edge-${Date.now()}-${++CanvasManager.edgeSequence}`,
                     endpoints.sourceNodeId,
                     endpoints.targetNodeId,
                     endpoints.sourcePortId,
@@ -835,7 +843,10 @@ export class CanvasManager {
                 );
 
                 if (rawHoveredPort) {
-                    const endpoints = this.resolveDirectionalEndpoints(this.draftSourcePort, rawHoveredPort);
+                    const endpoints: DirectionalConnectionEndpoints = this.resolveDirectionalEndpoints(
+                        this.draftSourcePort,
+                        rawHoveredPort,
+                    );
                     const validationResult: { valid: boolean; reason?: string } = this.canConnectNodes(
                         endpoints.sourceNodeId,
                         endpoints.targetNodeId,

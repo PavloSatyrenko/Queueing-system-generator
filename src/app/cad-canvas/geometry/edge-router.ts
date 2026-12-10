@@ -1,5 +1,5 @@
 import { Point, GeometryUtils } from "./point";
-import { VisualNode } from "../visual-elements/visual-node";
+import { VisualNode, VisualPort } from "../visual-elements/visual-node";
 import { VisualEdge } from "../visual-elements/visual-edge";
 
 export interface NodeObstacleRect {
@@ -354,8 +354,8 @@ export class EdgeRouter {
                 continue;
             }
 
-            const sourcePort = sourceNode.getPort(visualEdge.sourcePortId);
-            const targetPort = targetNode.getPort(visualEdge.targetPortId);
+            const sourcePort: VisualPort | undefined = sourceNode.getPort(visualEdge.sourcePortId);
+            const targetPort: VisualPort | undefined = targetNode.getPort(visualEdge.targetPortId);
 
             const startPoint: Point = sourcePort
                 ? { x: sourcePort.x, y: sourcePort.y }

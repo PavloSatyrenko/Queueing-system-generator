@@ -1,5 +1,5 @@
 import { Point, GeometryUtils } from "../geometry/point";
-import { CANVAS_THEME } from "./canvas-theme";
+import { CANVAS_THEME, CanvasThemeConfig, NodeTypeThemeConfig } from "./canvas-theme";
 import { Element } from "../../core/elements/element.base";
 import { QueueElement } from "../../core/elements/queue.element";
 import { Process } from "../../core/elements/process.element";
@@ -37,16 +37,16 @@ export class VisualNode {
         modelId: number,
         type: "Create" | "Queue" | "Process" | "Dispose",
         name: string,
-        x: number,
-        y: number,
+        coordinateX: number,
+        coordinateY: number,
         params: Record<string, unknown> = {},
     ) {
         this.id = id;
         this.modelId = modelId;
         this.type = type;
         this.name = name;
-        this.x = x;
-        this.y = y;
+        this.x = coordinateX;
+        this.y = coordinateY;
         this.params = params;
         this.width = this.calculateInitialWidth();
         this.height = this.calculateInitialHeight();
@@ -56,15 +56,19 @@ export class VisualNode {
         if (this.type === "Queue") {
             return 130;
         }
+
         if (this.type === "Process") {
             return 130;
         }
+
         if (this.type === "Dispose") {
             return 132;
         }
+
         if (this.type === "Create") {
             return 148;
         }
+
         return CANVAS_THEME.node.widthDefault;
     }
 
@@ -108,10 +112,10 @@ export class VisualNode {
     }
 
     public getPorts(): VisualPort[] {
-        const ports: VisualPort[] = [];
+        const portsList: VisualPort[] = [];
 
         if (this.type !== "Create") {
-            ports.push({
+            portsList.push({
                 id: "in-0",
                 type: "in",
                 x: this.x,
@@ -121,7 +125,7 @@ export class VisualNode {
         }
 
         if (this.type !== "Dispose") {
-            ports.push({
+            portsList.push({
                 id: "out-0",
                 type: "out",
                 x: this.x + this.width,
@@ -130,7 +134,7 @@ export class VisualNode {
             });
         }
 
-        return ports;
+        return portsList;
     }
 
     public getPort(portId: string): VisualPort | undefined {
@@ -152,17 +156,18 @@ export class VisualNode {
         return undefined;
     }
 
-    public findPortAt(point: Point, tolerance: number = 10): VisualPort | null {
+    public findPortAt(targetPoint: Point, tolerance: number = 10): VisualPort | null {
         for (const port of this.getPorts()) {
-            if (GeometryUtils.distance(point, { x: port.x, y: port.y }) <= tolerance) {
+            if (GeometryUtils.distance(targetPoint, { x: port.x, y: port.y }) <= tolerance) {
                 return port;
             }
         }
+
         return null;
     }
 
-    public containsPoint(p: Point): boolean {
-        return GeometryUtils.isPointInRect(p, {
+    public containsPoint(targetPoint: Point): boolean {
+        return GeometryUtils.isPointInRect(targetPoint, {
             x: this.x,
             y: this.y,
             width: this.width,
@@ -170,47 +175,47 @@ export class VisualNode {
         });
     }
 
-    public render(ctx: CanvasRenderingContext2D, hasUpstreamQueue: boolean = false): void {
-        const theme = CANVAS_THEME;
-        const typeStyle = theme.nodeTypes[this.type];
+    public render(canvasContext: CanvasRenderingContext2D, hasUpstreamQueue: boolean = false): void {
+        const themeConfig: CanvasThemeConfig = CANVAS_THEME;
+        const typeStyle: NodeTypeThemeConfig = themeConfig.nodeTypes[this.type];
 
-        ctx.save();
+        canvasContext.save();
 
-        ctx.fillStyle = theme.node.bg;
-        ctx.strokeStyle = this.isSelected
-            ? theme.node.borderSelected
+        canvasContext.fillStyle = themeConfig.node.bg;
+        canvasContext.strokeStyle = this.isSelected
+            ? themeConfig.node.borderSelected
             : this.isHovered
-              ? theme.node.borderHover
-              : theme.node.border;
-        ctx.lineWidth = this.isSelected ? 2 : 1.5;
+              ? themeConfig.node.borderHover
+              : themeConfig.node.border;
+        canvasContext.lineWidth = this.isSelected ? 2 : 1.5;
 
-        this.roundRect(ctx, this.x, this.y, this.width, this.height, theme.node.radius);
-        ctx.fill();
-        ctx.stroke();
+        this.roundRect(canvasContext, this.x, this.y, this.width, this.height, themeConfig.node.radius);
+        canvasContext.fill();
+        canvasContext.stroke();
 
-        ctx.fillStyle = theme.node.bgHeader;
-        this.roundRect(ctx, this.x, this.y, this.width, theme.node.headerHeight, [
-            theme.node.radius,
-            theme.node.radius,
+        canvasContext.fillStyle = themeConfig.node.bgHeader;
+        this.roundRect(canvasContext, this.x, this.y, this.width, themeConfig.node.headerHeight, [
+            themeConfig.node.radius,
+            themeConfig.node.radius,
             0,
             0,
         ]);
-        ctx.fill();
+        canvasContext.fill();
 
-        ctx.fillStyle = typeStyle.accent;
-        ctx.fillRect(this.x, this.y + theme.node.headerHeight - 2, this.width, 2);
+        canvasContext.fillStyle = typeStyle.accent;
+        canvasContext.fillRect(this.x, this.y + themeConfig.node.headerHeight - 2, this.width, 2);
 
-        ctx.fillStyle = typeStyle.badgeBg;
-        ctx.strokeStyle = typeStyle.accent;
-        ctx.lineWidth = 1;
-        this.roundRect(ctx, this.x + 6, this.y + 4, 15, 14, 2);
-        ctx.fill();
-        ctx.stroke();
+        canvasContext.fillStyle = typeStyle.badgeBg;
+        canvasContext.strokeStyle = typeStyle.accent;
+        canvasContext.lineWidth = 1;
+        this.roundRect(canvasContext, this.x + 6, this.y + 4, 15, 14, 2);
+        canvasContext.fill();
+        canvasContext.stroke();
 
-        ctx.font = "bold 9px monospace";
-        ctx.fillStyle = typeStyle.badgeText;
-        ctx.textAlign = "center";
-        ctx.fillText(typeStyle.icon, this.x + 13.5, this.y + 14);
+        canvasContext.font = "bold 9px monospace";
+        canvasContext.fillStyle = typeStyle.badgeText;
+        canvasContext.textAlign = "center";
+        canvasContext.fillText(typeStyle.icon, this.x + 13.5, this.y + 14);
 
         let rightBadgeText: string = "";
         let rightBadgeColor: string = "#6ea4de";
@@ -228,139 +233,157 @@ export class VisualNode {
         let badgeReservedWidth: number = 12;
 
         if (rightBadgeText.length > 0) {
-            ctx.font = "bold 9px monospace";
-            badgeReservedWidth = ctx.measureText(rightBadgeText).width + 16;
-            ctx.fillStyle = rightBadgeColor;
-            ctx.textAlign = "right";
-            ctx.fillText(rightBadgeText, this.x + this.width - 8, this.y + 16);
+            canvasContext.font = "bold 9px monospace";
+            badgeReservedWidth = canvasContext.measureText(rightBadgeText).width + 16;
+            canvasContext.fillStyle = rightBadgeColor;
+            canvasContext.textAlign = "right";
+            canvasContext.fillText(rightBadgeText, this.x + this.width - 8, this.y + 16);
         }
 
-        ctx.font = '600 11.5px "Segoe UI", Roboto, sans-serif';
-        ctx.fillStyle = theme.node.textTitle;
-        ctx.textAlign = "left";
-        const maxTitleW = Math.max(20, this.width - 30 - badgeReservedWidth);
-        let displayName = this.name;
-        if (ctx.measureText(displayName).width > maxTitleW) {
-            while (displayName.length > 0 && ctx.measureText(displayName + "…").width > maxTitleW) {
+        canvasContext.font = "600 11.5px \"Segoe UI\", Roboto, sans-serif";
+        canvasContext.fillStyle = themeConfig.node.textTitle;
+        canvasContext.textAlign = "left";
+
+        const maximumTitleWidth: number = Math.max(20, this.width - 30 - badgeReservedWidth);
+        let displayName: string = this.name;
+
+        if (canvasContext.measureText(displayName).width > maximumTitleWidth) {
+            while (displayName.length > 0 && canvasContext.measureText(`${displayName}…`).width > maximumTitleWidth) {
                 displayName = displayName.substring(0, displayName.length - 1);
             }
-            displayName += "…";
+
+            displayName = `${displayName}…`;
         }
-        ctx.fillText(displayName, this.x + 26, this.y + 16);
+
+        canvasContext.fillText(displayName, this.x + 26, this.y + 16);
 
         if (this.type === "Process") {
-            this.renderProcessDiagram(ctx, hasUpstreamQueue);
+            this.renderProcessDiagram(canvasContext, hasUpstreamQueue);
         } else if (this.type === "Queue") {
-            this.renderQueueDiagram(ctx);
+            this.renderQueueDiagram(canvasContext);
         } else if (this.type === "Create") {
-            this.renderCreateDiagram(ctx);
+            this.renderCreateDiagram(canvasContext);
         } else if (this.type === "Dispose") {
-            this.renderDisposeDiagram(ctx);
+            this.renderDisposeDiagram(canvasContext);
         }
 
-        this.renderPorts(ctx);
+        this.renderPorts(canvasContext);
 
-        ctx.restore();
+        canvasContext.restore();
     }
 
-    private renderQueueDiagram(ctx: CanvasRenderingContext2D): void {
-        const qElem = this.elementRef instanceof QueueElement ? this.elementRef : null;
-        const qLen: number = qElem ? qElem.waitingQueue.length : Number(this.params["initialQueueCount"] || 0);
+    private renderQueueDiagram(canvasContext: CanvasRenderingContext2D): void {
+        const queueElement: QueueElement | null = this.elementRef instanceof QueueElement ? this.elementRef : null;
+        const waitingQueueLength: number = queueElement
+            ? queueElement.waitingQueue.length
+            : Number(this.params["initialQueueCount"] || 0);
 
-        const headerH = CANVAS_THEME.node.headerHeight;
-        const footerH = 26;
-        const yc = this.y + headerH + (this.height - headerH - footerH - 4) / 2;
+        const headerHeight: number = CANVAS_THEME.node.headerHeight;
+        const footerHeight: number = 26;
+        const centerY: number = this.y + headerHeight + (this.height - headerHeight - footerHeight - 4) / 2;
 
-        const rawMaxQ: unknown = this.params["maxqueue"];
+        const rawMaximumQueue: unknown = this.params["maxqueue"];
         const isUnboundedQueue: boolean =
-            rawMaxQ === Infinity ||
-            rawMaxQ === "Infinity" ||
-            rawMaxQ === null ||
-            rawMaxQ === undefined ||
-            rawMaxQ === "";
-        const parsedMaxQueue: number = isUnboundedQueue ? Infinity : Math.max(1, Math.floor(Number(rawMaxQ) || 1));
-        const effectiveMaxQueue: number = Number.isFinite(parsedMaxQueue) ? parsedMaxQueue : Infinity;
-        const slotsCount: number = Number.isFinite(effectiveMaxQueue) ? Math.min(5, effectiveMaxQueue) : 5;
+            rawMaximumQueue === Infinity ||
+            rawMaximumQueue === "Infinity" ||
+            rawMaximumQueue === null ||
+            rawMaximumQueue === undefined ||
+            rawMaximumQueue === "";
+        const parsedMaximumQueue: number = isUnboundedQueue
+            ? Infinity
+            : Math.max(1, Math.floor(Number(rawMaximumQueue) || 1));
+        const effectiveMaximumQueue: number = Number.isFinite(parsedMaximumQueue) ? parsedMaximumQueue : Infinity;
+        const slotsCount: number = Number.isFinite(effectiveMaximumQueue) ? Math.min(5, effectiveMaximumQueue) : 5;
         const baseSlotWidth: number = 14.4;
-        const wq: number = slotsCount > 0 ? Math.round(slotsCount * baseSlotWidth) : 0;
-        const hq: number = 28;
-        const xq: number = this.x + (this.width - wq) / 2;
+        const queueBoxWidth: number = slotsCount > 0 ? Math.round(slotsCount * baseSlotWidth) : 0;
+        const queueBoxHeight: number = 28;
+        const queueBoxLeftX: number = this.x + (this.width - queueBoxWidth) / 2;
 
         if (slotsCount > 0) {
-            ctx.strokeStyle = "#5c626d";
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(this.x, yc);
-            ctx.lineTo(xq, yc);
-            ctx.stroke();
+            canvasContext.strokeStyle = "#5c626d";
+            canvasContext.lineWidth = 1.4;
+            canvasContext.beginPath();
+            canvasContext.moveTo(this.x, centerY);
+            canvasContext.lineTo(queueBoxLeftX, centerY);
+            canvasContext.stroke();
 
-            ctx.fillStyle = "#1d2025";
-            ctx.fillRect(xq, yc - hq / 2, wq, hq);
+            canvasContext.fillStyle = "#1d2025";
+            canvasContext.fillRect(queueBoxLeftX, centerY - queueBoxHeight / 2, queueBoxWidth, queueBoxHeight);
 
-            ctx.strokeStyle = this.isSelected ? "#d6a656" : "#787f8c";
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(xq + wq, yc - hq / 2);
-            ctx.lineTo(xq, yc - hq / 2);
-            ctx.lineTo(xq, yc + hq / 2);
-            ctx.lineTo(xq + wq, yc + hq / 2);
-            ctx.stroke();
+            canvasContext.strokeStyle = this.isSelected ? "#d6a656" : "#787f8c";
+            canvasContext.lineWidth = 1.6;
+            canvasContext.beginPath();
+            canvasContext.moveTo(queueBoxLeftX + queueBoxWidth, centerY - queueBoxHeight / 2);
+            canvasContext.lineTo(queueBoxLeftX, centerY - queueBoxHeight / 2);
+            canvasContext.lineTo(queueBoxLeftX, centerY + queueBoxHeight / 2);
+            canvasContext.lineTo(queueBoxLeftX + queueBoxWidth, centerY + queueBoxHeight / 2);
+            canvasContext.stroke();
 
-            ctx.strokeStyle = "#31353d";
-            ctx.lineWidth = 1.2;
-            const slotW: number = wq / slotsCount;
-            ctx.beginPath();
-            for (let i = 1; i < slotsCount; i++) {
-                const xs = xq + slotW * i;
-                ctx.moveTo(xs, yc - hq / 2 + 1);
-                ctx.lineTo(xs, yc + hq / 2 - 1);
+            canvasContext.strokeStyle = "#31353d";
+            canvasContext.lineWidth = 1.2;
+            const slotWidth: number = queueBoxWidth / slotsCount;
+            canvasContext.beginPath();
+
+            for (let dividerIndex: number = 1; dividerIndex < slotsCount; dividerIndex++) {
+                const dividerX: number = queueBoxLeftX + slotWidth * dividerIndex;
+                canvasContext.moveTo(dividerX, centerY - queueBoxHeight / 2 + 1);
+                canvasContext.lineTo(dividerX, centerY + queueBoxHeight / 2 - 1);
             }
-            ctx.stroke();
 
-            if (qLen > 0) {
-                for (let s = 0; s < Math.min(qLen, slotsCount); s++) {
-                    const slotXc = xq + wq - slotW * (s + 0.5);
-                    ctx.beginPath();
-                    ctx.arc(slotXc, yc, 3.5, 0, Math.PI * 2);
-                    ctx.fillStyle = "#bf8b3b";
-                    ctx.fill();
-                    ctx.strokeStyle = "#d6a656";
-                    ctx.lineWidth = 1;
-                    ctx.stroke();
+            canvasContext.stroke();
+
+            if (waitingQueueLength > 0) {
+                const visibleTokensCount: number = Math.min(waitingQueueLength, slotsCount);
+
+                for (let slotIndex: number = 0; slotIndex < visibleTokensCount; slotIndex++) {
+                    const slotCenterX: number = queueBoxLeftX + queueBoxWidth - slotWidth * (slotIndex + 0.5);
+                    canvasContext.beginPath();
+                    canvasContext.arc(slotCenterX, centerY, 3.5, 0, Math.PI * 2);
+                    canvasContext.fillStyle = "#bf8b3b";
+                    canvasContext.fill();
+                    canvasContext.strokeStyle = "#d6a656";
+                    canvasContext.lineWidth = 1;
+                    canvasContext.stroke();
                 }
-                if (qLen > slotsCount) {
-                    ctx.font = "bold 8.5px monospace";
-                    ctx.fillStyle = "#d6a656";
-                    ctx.textAlign = "left";
-                    ctx.fillText(`+${qLen - slotsCount}`, xq + wq + 3, yc - 5);
+
+                if (waitingQueueLength > slotsCount) {
+                    canvasContext.font = "bold 8.5px monospace";
+                    canvasContext.fillStyle = "#d6a656";
+                    canvasContext.textAlign = "left";
+                    canvasContext.fillText(
+                        `+${waitingQueueLength - slotsCount}`,
+                        queueBoxLeftX + queueBoxWidth + 3,
+                        centerY - 5,
+                    );
                 }
             }
         }
 
-        const maxq: string | number = Number.isFinite(effectiveMaxQueue) ? effectiveMaxQueue : "∞";
-        ctx.font = "9px monospace";
-        ctx.fillStyle = "#787f8c";
-        ctx.textAlign = "center";
-        ctx.fillText(`max = ${maxq}`, this.x + this.width / 2, yc + hq / 2 + 10);
+        const maximumQueueLabel: string | number = Number.isFinite(effectiveMaximumQueue) ? effectiveMaximumQueue : "∞";
+        canvasContext.font = "9px monospace";
+        canvasContext.fillStyle = "#787f8c";
+        canvasContext.textAlign = "center";
+        canvasContext.fillText(`max = ${maximumQueueLabel}`, this.x + this.width / 2, centerY + queueBoxHeight / 2 + 10);
 
-        ctx.strokeStyle = "#8a919e";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(slotsCount > 0 ? xq + wq : this.x, yc);
-        ctx.lineTo(this.x + this.width, yc);
-        ctx.stroke();
+        canvasContext.strokeStyle = "#8a919e";
+        canvasContext.lineWidth = 1.5;
+        canvasContext.beginPath();
+        canvasContext.moveTo(slotsCount > 0 ? queueBoxLeftX + queueBoxWidth : this.x, centerY);
+        canvasContext.lineTo(this.x + this.width, centerY);
+        canvasContext.stroke();
 
         const footerFirstLineY: number = this.y + this.height - 15;
         const footerSecondLineY: number = this.y + this.height - 4;
-        ctx.font = "9px monospace";
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#959ca8";
-        ctx.fillText(`В черзі: ${qLen}`, this.x + 8, footerFirstLineY);
+        canvasContext.font = "9px monospace";
+        canvasContext.textAlign = "left";
+        canvasContext.fillStyle = "#959ca8";
+        canvasContext.fillText(`В черзі: ${waitingQueueLength}`, this.x + 8, footerFirstLineY);
 
-        const drops = (qElem ? qElem.failure : 0) || (this.elementRef?.failure ?? 0);
-        if (drops > 0) {
-            ctx.fillStyle = "#d9736f";
-            ctx.fillText(`Відмов: ${drops}`, this.x + 8, footerSecondLineY);
+        const droppedCount: number = (queueElement ? queueElement.failure : 0) || (this.elementRef?.failure ?? 0);
+
+        if (droppedCount > 0) {
+            canvasContext.fillStyle = "#d9736f";
+            canvasContext.fillText(`Відмов: ${droppedCount}`, this.x + 8, footerSecondLineY);
         }
     }
 
@@ -398,424 +421,459 @@ export class VisualNode {
         return `${distributionType}(${meanValue})`;
     }
 
-    private renderProcessDiagram(ctx: CanvasRenderingContext2D, hasUpstreamQueue: boolean): void {
-        const proc = this.elementRef instanceof Process ? this.elementRef : null;
-        const channels = Math.max(1, Math.floor(Number(this.params["channelsCount"] || 1)));
-        const busyCount: number = proc ? proc.state : Number(this.params["initialBusyChannelsCount"] || 0);
-        const blockedCount = proc ? proc.blockedState : 0;
+    private renderProcessDiagram(canvasContext: CanvasRenderingContext2D, hasUpstreamQueue: boolean): void {
+        const processorElement: Process | null = this.elementRef instanceof Process ? this.elementRef : null;
+        const channelsCount: number = Math.max(1, Math.floor(Number(this.params["channelsCount"] || 1)));
+        const busyCount: number = processorElement
+            ? processorElement.state
+            : Number(this.params["initialBusyChannelsCount"] || 0);
+        const blockedCount: number = processorElement ? processorElement.blockedState : 0;
 
-        const headerH = CANVAS_THEME.node.headerHeight;
-        const footerH = 26;
-        const yc = this.y + headerH + (this.height - headerH - footerH - 8) / 2;
-        const xs = this.x + this.width / 2;
+        const headerHeight: number = CANVAS_THEME.node.headerHeight;
+        const footerHeight: number = 26;
+        const centerY: number = this.y + headerHeight + (this.height - headerHeight - footerHeight - 8) / 2;
+        const centerX: number = this.x + this.width / 2;
 
-        const distStr: string = this.formatDistributionLabel(1.0);
+        const distributionLabel: string = this.formatDistributionLabel(1.0);
+        const shouldGroupChannels: boolean = Boolean(this.params["groupChannelsVisual"]) || channelsCount > 5;
 
-        const shouldGroupChannels: boolean = Boolean(this.params["groupChannelsVisual"]) || channels > 5;
+        if (channelsCount === 1) {
+            const serverCircleRadius: number = 17;
+            const inputLineEndX: number = hasUpstreamQueue
+                ? centerX - serverCircleRadius
+                : centerX - serverCircleRadius - 2;
 
-        if (channels === 1) {
-            const rs = 17;
-            const inputLineEndX: number = hasUpstreamQueue ? xs - rs : xs - rs - 2;
-
-            ctx.strokeStyle = "#8a919e";
-            ctx.fillStyle = "#8a919e";
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(this.x, yc);
-            ctx.lineTo(inputLineEndX, yc);
-            ctx.stroke();
+            canvasContext.strokeStyle = "#8a919e";
+            canvasContext.fillStyle = "#8a919e";
+            canvasContext.lineWidth = 1.5;
+            canvasContext.beginPath();
+            canvasContext.moveTo(this.x, centerY);
+            canvasContext.lineTo(inputLineEndX, centerY);
+            canvasContext.stroke();
 
             if (!hasUpstreamQueue) {
-                this.drawMiniArrowhead(ctx, inputLineEndX, yc);
+                this.drawMiniArrowhead(canvasContext, inputLineEndX, centerY);
             }
 
-            const isBlocked = blockedCount > 0;
-            const isServing = busyCount > 0;
-            ctx.beginPath();
-            ctx.arc(xs, yc, rs, 0, Math.PI * 2);
-            ctx.fillStyle = isBlocked ? "rgba(201, 179, 85, 0.25)" : isServing ? "rgba(75, 148, 96, 0.25)" : "#1f2227";
-            ctx.fill();
-            ctx.strokeStyle = isBlocked
+            const isBlocked: boolean = blockedCount > 0;
+            const isServing: boolean = busyCount > 0;
+
+            canvasContext.beginPath();
+            canvasContext.arc(centerX, centerY, serverCircleRadius, 0, Math.PI * 2);
+            canvasContext.fillStyle = isBlocked
+                ? "rgba(201, 179, 85, 0.25)"
+                : isServing
+                  ? "rgba(75, 148, 96, 0.25)"
+                  : "#1f2227";
+            canvasContext.fill();
+            canvasContext.strokeStyle = isBlocked
                 ? CANVAS_THEME.states.blocked
                 : isServing
                   ? "#4b9460"
                   : this.isSelected
                     ? "#4e88c7"
                     : "#4b515c";
-            ctx.lineWidth = isBlocked || isServing ? 2 : 1.5;
-            ctx.stroke();
+            canvasContext.lineWidth = isBlocked || isServing ? 2 : 1.5;
+            canvasContext.stroke();
 
-            ctx.font = 'bold 11px "Segoe UI", sans-serif';
-            ctx.fillStyle = isBlocked ? "#e5cf6b" : isServing ? "#6ab87e" : "#cfd4dc";
-            ctx.textAlign = "center";
-            ctx.fillText(isBlocked ? "П1*" : "П1", xs, yc + 4);
+            canvasContext.font = "bold 11px \"Segoe UI\", sans-serif";
+            canvasContext.fillStyle = isBlocked ? "#e5cf6b" : isServing ? "#6ab87e" : "#cfd4dc";
+            canvasContext.textAlign = "center";
+            canvasContext.fillText(isBlocked ? "П1*" : "П1", centerX, centerY + 4);
 
-            ctx.font = "8.5px monospace";
-            ctx.fillStyle = "#959ca8";
-            ctx.textAlign = "center";
-            ctx.fillText(`t = ${distStr}`, xs, yc + rs + 10);
+            canvasContext.font = "8.5px monospace";
+            canvasContext.fillStyle = "#959ca8";
+            canvasContext.textAlign = "center";
+            canvasContext.fillText(`t = ${distributionLabel}`, centerX, centerY + serverCircleRadius + 10);
 
-            this.renderServerToOutputLines(ctx, xs + rs, yc);
-        } else if (!shouldGroupChannels && channels <= 5) {
+            this.renderServerToOutputLines(canvasContext, centerX + serverCircleRadius, centerY);
+        } else if (!shouldGroupChannels && channelsCount <= 5) {
             this.renderExpandedMultiChannelDiagram(
-                ctx,
-                proc,
-                channels,
+                canvasContext,
+                processorElement,
+                channelsCount,
                 busyCount,
-                distStr,
-                headerH,
-                footerH,
-                xs,
+                distributionLabel,
+                headerHeight,
+                footerHeight,
+                centerX,
                 hasUpstreamQueue,
             );
         } else {
-            const rs = 17;
-            const inputLineEndX: number = hasUpstreamQueue ? xs - rs : xs - rs - 2;
+            const groupedCircleRadius: number = 17;
+            const inputLineEndX: number = hasUpstreamQueue
+                ? centerX - groupedCircleRadius
+                : centerX - groupedCircleRadius - 2;
 
-            ctx.strokeStyle = "#8a919e";
-            ctx.fillStyle = "#8a919e";
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(this.x, yc);
-            ctx.lineTo(inputLineEndX, yc);
-            ctx.stroke();
+            canvasContext.strokeStyle = "#8a919e";
+            canvasContext.fillStyle = "#8a919e";
+            canvasContext.lineWidth = 1.5;
+            canvasContext.beginPath();
+            canvasContext.moveTo(this.x, centerY);
+            canvasContext.lineTo(inputLineEndX, centerY);
+            canvasContext.stroke();
 
             if (!hasUpstreamQueue) {
-                this.drawMiniArrowhead(ctx, inputLineEndX, yc);
+                this.drawMiniArrowhead(canvasContext, inputLineEndX, centerY);
             }
 
-            const isBlocked = blockedCount > 0;
-            const isServing = busyCount > 0;
-            ctx.beginPath();
-            ctx.arc(xs, yc, rs, 0, Math.PI * 2);
-            ctx.fillStyle =
+            const isBlocked: boolean = blockedCount > 0;
+            const isServing: boolean = busyCount > 0;
+
+            canvasContext.beginPath();
+            canvasContext.arc(centerX, centerY, groupedCircleRadius, 0, Math.PI * 2);
+            canvasContext.fillStyle =
                 isBlocked && !isServing
                     ? "rgba(201, 179, 85, 0.25)"
                     : isServing
                       ? "rgba(75, 148, 96, 0.25)"
                       : "#1f2227";
-            ctx.fill();
-            ctx.strokeStyle = isBlocked ? CANVAS_THEME.states.blocked : isServing ? "#4b9460" : "#4b515c";
-            ctx.lineWidth = isBlocked || isServing ? 1.8 : 1.5;
-            ctx.stroke();
+            canvasContext.fill();
+            canvasContext.strokeStyle = isBlocked ? CANVAS_THEME.states.blocked : isServing ? "#4b9460" : "#4b515c";
+            canvasContext.lineWidth = isBlocked || isServing ? 1.8 : 1.5;
+            canvasContext.stroke();
 
-            ctx.font = "bold 10px monospace";
-            ctx.fillStyle = isBlocked && !isServing ? "#e5cf6b" : isServing ? "#6ab87e" : "#cfd4dc";
-            ctx.textAlign = "center";
-            ctx.fillText(`m=${channels}`, xs, yc + 3.5);
+            canvasContext.font = "bold 10px monospace";
+            canvasContext.fillStyle = isBlocked && !isServing ? "#e5cf6b" : isServing ? "#6ab87e" : "#cfd4dc";
+            canvasContext.textAlign = "center";
+            canvasContext.fillText(`m=${channelsCount}`, centerX, centerY + 3.5);
 
-            ctx.font = "8px monospace";
-            ctx.fillStyle = "#959ca8";
-            ctx.textAlign = "center";
-            ctx.fillText(`t = ${distStr}`, xs, yc + rs + 10);
+            canvasContext.font = "8px monospace";
+            canvasContext.fillStyle = "#959ca8";
+            canvasContext.textAlign = "center";
+            canvasContext.fillText(`t = ${distributionLabel}`, centerX, centerY + groupedCircleRadius + 10);
 
-            this.renderServerToOutputLines(ctx, xs + rs, yc);
+            this.renderServerToOutputLines(canvasContext, centerX + groupedCircleRadius, centerY);
         }
 
         const footerFirstLineY: number = this.y + this.height - 15;
         const footerSecondLineY: number = this.y + this.height - 4;
-        ctx.font = "9px monospace";
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#959ca8";
-        const served = this.elementRef?.quantity ?? 0;
-        ctx.fillText(`Обслуг: ${served}`, this.x + 8, footerFirstLineY);
+        const servedCount: number = this.elementRef?.quantity ?? 0;
+
+        canvasContext.font = "9px monospace";
+        canvasContext.textAlign = "left";
+        canvasContext.fillStyle = "#959ca8";
+        canvasContext.fillText(`Обслуг: ${servedCount}`, this.x + 8, footerFirstLineY);
 
         if (blockedCount > 0) {
-            ctx.fillStyle = "#e5cf6b";
-            ctx.fillText(`Блок: ${blockedCount}/${channels}`, this.x + 8, footerSecondLineY);
+            canvasContext.fillStyle = "#e5cf6b";
+            canvasContext.fillText(`Блок: ${blockedCount}/${channelsCount}`, this.x + 8, footerSecondLineY);
         } else {
-            ctx.fillStyle = busyCount > 0 ? "#6ea4de" : "#959ca8";
-            ctx.fillText(`Канал: ${busyCount}/${channels}`, this.x + 8, footerSecondLineY);
+            canvasContext.fillStyle = busyCount > 0 ? "#6ea4de" : "#959ca8";
+            canvasContext.fillText(`Канал: ${busyCount}/${channelsCount}`, this.x + 8, footerSecondLineY);
         }
     }
 
     private renderExpandedMultiChannelDiagram(
-        ctx: CanvasRenderingContext2D,
-        proc: Process | null,
-        channels: number,
+        canvasContext: CanvasRenderingContext2D,
+        processorElement: Process | null,
+        channelsCount: number,
         busyCount: number,
-        distStr: string,
-        headerH: number,
-        footerH: number,
-        xs: number,
+        distributionLabel: string,
+        headerHeight: number,
+        footerHeight: number,
+        centerX: number,
         hasUpstreamQueue: boolean,
     ): void {
         let channelRadius: number = 13;
         let verticalStep: number = 32;
         let labelFontSize: number = 10;
 
-        if (channels === 3) {
+        if (channelsCount === 3) {
             channelRadius = 11;
             verticalStep = 26;
             labelFontSize = 9.5;
-        } else if (channels === 4) {
+        } else if (channelsCount === 4) {
             channelRadius = 10;
             verticalStep = 24;
             labelFontSize = 9;
-        } else if (channels >= 5) {
+        } else if (channelsCount >= 5) {
             channelRadius = 9.5;
             verticalStep = 22;
             labelFontSize = 8.5;
         }
 
-        const stackCenterY: number = this.y + headerH + (this.height - headerH - footerH - 12) / 2;
+        const stackCenterY: number = this.y + headerHeight + (this.height - headerHeight - footerHeight - 12) / 2;
         const portCenterY: number = this.y + this.height / 2;
         const circleCentersY: number[] = [];
 
-        for (let channelIndex: number = 0; channelIndex < channels; channelIndex++) {
-            circleCentersY.push(stackCenterY + (channelIndex - (channels - 1) / 2) * verticalStep);
+        for (let channelIndex: number = 0; channelIndex < channelsCount; channelIndex++) {
+            circleCentersY.push(stackCenterY + (channelIndex - (channelsCount - 1) / 2) * verticalStep);
         }
 
         const firstCircleY: number = circleCentersY[0];
         const lastCircleY: number = circleCentersY[circleCentersY.length - 1];
-        const inputSpineX: number = xs - channelRadius - 10;
-        const outputSpineX: number = xs + channelRadius + 10;
+        const inputSpineX: number = centerX - channelRadius - 10;
+        const outputSpineX: number = centerX + channelRadius + 10;
+        const channelBranchEndX: number = hasUpstreamQueue ? centerX - channelRadius : centerX - channelRadius - 2;
 
-        const channelBranchEndX: number = hasUpstreamQueue ? xs - channelRadius : xs - channelRadius - 2;
-
-        ctx.strokeStyle = "#8a919e";
-        ctx.fillStyle = "#8a919e";
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(this.x, portCenterY);
-        ctx.lineTo(inputSpineX, portCenterY);
-        ctx.moveTo(inputSpineX, Math.min(firstCircleY, portCenterY));
-        ctx.lineTo(inputSpineX, Math.max(lastCircleY, portCenterY));
+        canvasContext.strokeStyle = "#8a919e";
+        canvasContext.fillStyle = "#8a919e";
+        canvasContext.lineWidth = 1.3;
+        canvasContext.beginPath();
+        canvasContext.moveTo(this.x, portCenterY);
+        canvasContext.lineTo(inputSpineX, portCenterY);
+        canvasContext.moveTo(inputSpineX, Math.min(firstCircleY, portCenterY));
+        canvasContext.lineTo(inputSpineX, Math.max(lastCircleY, portCenterY));
 
         for (const circleY of circleCentersY) {
-            ctx.moveTo(inputSpineX, circleY);
-            ctx.lineTo(channelBranchEndX, circleY);
+            canvasContext.moveTo(inputSpineX, circleY);
+            canvasContext.lineTo(channelBranchEndX, circleY);
         }
 
-        ctx.stroke();
+        canvasContext.stroke();
 
         if (!hasUpstreamQueue) {
             for (const circleY of circleCentersY) {
-                this.drawMiniArrowhead(ctx, channelBranchEndX, circleY);
+                this.drawMiniArrowhead(canvasContext, channelBranchEndX, circleY);
             }
         }
 
-        const outPorts: VisualPort[] = this.getPorts().filter((port: VisualPort) => port.type === "out");
+        const outputPorts: VisualPort[] = this.getPorts().filter((port: VisualPort): boolean => port.type === "out");
 
-        ctx.strokeStyle = "#4b515c";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
+        canvasContext.strokeStyle = "#4b515c";
+        canvasContext.lineWidth = 1.2;
+        canvasContext.beginPath();
 
         for (const circleY of circleCentersY) {
-            ctx.moveTo(xs + channelRadius, circleY);
-            ctx.lineTo(outputSpineX, circleY);
+            canvasContext.moveTo(centerX + channelRadius, circleY);
+            canvasContext.lineTo(outputSpineX, circleY);
         }
 
-        ctx.moveTo(outputSpineX, Math.min(firstCircleY, portCenterY));
-        ctx.lineTo(outputSpineX, Math.max(lastCircleY, portCenterY));
+        canvasContext.moveTo(outputSpineX, Math.min(firstCircleY, portCenterY));
+        canvasContext.lineTo(outputSpineX, Math.max(lastCircleY, portCenterY));
 
-        for (const outPort of outPorts) {
-            ctx.moveTo(outputSpineX, portCenterY);
-            ctx.lineTo(outPort.x - 2, outPort.y);
+        for (const outputPort of outputPorts) {
+            canvasContext.moveTo(outputSpineX, portCenterY);
+            canvasContext.lineTo(outputPort.x - 2, outputPort.y);
         }
 
-        ctx.stroke();
+        canvasContext.stroke();
 
-        for (let channelIndex: number = 0; channelIndex < channels; channelIndex++) {
+        for (let channelIndex: number = 0; channelIndex < channelsCount; channelIndex++) {
             const circleY: number = circleCentersY[channelIndex];
-            const channelState: number = proc
-                ? (proc.channelStates[channelIndex] ?? 0)
+            const channelState: number = processorElement
+                ? (processorElement.channelStates[channelIndex] ?? 0)
                 : busyCount >= channelIndex + 1
                   ? 1
                   : 0;
             const isBlockedChannel: boolean = channelState === 2;
             const isServingChannel: boolean = channelState === 1;
 
-            ctx.beginPath();
-            ctx.arc(xs, circleY, channelRadius, 0, Math.PI * 2);
-            ctx.fillStyle = isBlockedChannel
+            canvasContext.beginPath();
+            canvasContext.arc(centerX, circleY, channelRadius, 0, Math.PI * 2);
+            canvasContext.fillStyle = isBlockedChannel
                 ? "rgba(201, 179, 85, 0.25)"
                 : isServingChannel
                   ? "rgba(75, 148, 96, 0.25)"
                   : "#1f2227";
-            ctx.fill();
-            ctx.strokeStyle = isBlockedChannel ? CANVAS_THEME.states.blocked : isServingChannel ? "#4b9460" : "#4b515c";
-            ctx.lineWidth = isBlockedChannel || isServingChannel ? 1.8 : 1.5;
-            ctx.stroke();
+            canvasContext.fill();
+            canvasContext.strokeStyle = isBlockedChannel
+                ? CANVAS_THEME.states.blocked
+                : isServingChannel
+                  ? "#4b9460"
+                  : "#4b515c";
+            canvasContext.lineWidth = isBlockedChannel || isServingChannel ? 1.8 : 1.5;
+            canvasContext.stroke();
 
-            ctx.font = `bold ${labelFontSize}px "Segoe UI", sans-serif`;
-            ctx.fillStyle = isBlockedChannel ? "#e5cf6b" : isServingChannel ? "#6ab87e" : "#cfd4dc";
-            ctx.textAlign = "center";
-            ctx.fillText(isBlockedChannel ? `П${channelIndex + 1}*` : `П${channelIndex + 1}`, xs, circleY + 3.2);
+            canvasContext.font = `bold ${labelFontSize}px "Segoe UI", sans-serif`;
+            canvasContext.fillStyle = isBlockedChannel ? "#e5cf6b" : isServingChannel ? "#6ab87e" : "#cfd4dc";
+            canvasContext.textAlign = "center";
+            canvasContext.fillText(
+                isBlockedChannel ? `П${channelIndex + 1}*` : `П${channelIndex + 1}`,
+                centerX,
+                circleY + 3.2,
+            );
         }
 
-        ctx.font = "8px monospace";
-        ctx.fillStyle = "#959ca8";
-        ctx.textAlign = "center";
-        ctx.fillText(`t = ${distStr}`, xs, lastCircleY + channelRadius + 10);
+        canvasContext.font = "8px monospace";
+        canvasContext.fillStyle = "#959ca8";
+        canvasContext.textAlign = "center";
+        canvasContext.fillText(`t = ${distributionLabel}`, centerX, lastCircleY + channelRadius + 10);
     }
 
-    private drawMiniArrowhead(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x - 5, y - 2.5);
-        ctx.lineTo(x - 5, y + 2.5);
-        ctx.closePath();
-        ctx.fill();
+    private drawMiniArrowhead(canvasContext: CanvasRenderingContext2D, tipX: number, tipY: number): void {
+        canvasContext.beginPath();
+        canvasContext.moveTo(tipX, tipY);
+        canvasContext.lineTo(tipX - 5, tipY - 2.5);
+        canvasContext.lineTo(tipX - 5, tipY + 2.5);
+        canvasContext.closePath();
+        canvasContext.fill();
     }
 
-    private renderServerToOutputLines(ctx: CanvasRenderingContext2D, fromX: number, fromY: number): void {
-        const outPorts = this.getPorts().filter((port: VisualPort) => port.type === "out");
+    private renderServerToOutputLines(canvasContext: CanvasRenderingContext2D, fromX: number, fromY: number): void {
+        const outputPorts: VisualPort[] = this.getPorts().filter((port: VisualPort): boolean => port.type === "out");
 
-        if (outPorts.length === 0) {
+        if (outputPorts.length === 0) {
             return;
         }
 
-        ctx.strokeStyle = "#4b515c";
-        ctx.lineWidth = 1.2;
-        for (const port of outPorts) {
-            ctx.beginPath();
-            ctx.moveTo(fromX, fromY);
-            ctx.lineTo(port.x - 2, port.y);
-            ctx.stroke();
+        canvasContext.strokeStyle = "#4b515c";
+        canvasContext.lineWidth = 1.2;
+
+        for (const outputPort of outputPorts) {
+            canvasContext.beginPath();
+            canvasContext.moveTo(fromX, fromY);
+            canvasContext.lineTo(outputPort.x - 2, outputPort.y);
+            canvasContext.stroke();
         }
     }
 
-    private renderCreateDiagram(ctx: CanvasRenderingContext2D): void {
-        const createElem = this.elementRef instanceof Create ? this.elementRef : null;
-        const isBlocked = createElem ? createElem.isBlocked : false;
-        const headerH = CANVAS_THEME.node.headerHeight;
-        const footerH = 14;
-        const yc = this.y + headerH + (this.height - headerH - footerH) / 2;
+    private renderCreateDiagram(canvasContext: CanvasRenderingContext2D): void {
+        const createElement: Create | null = this.elementRef instanceof Create ? this.elementRef : null;
+        const isBlocked: boolean = createElement ? createElement.isBlocked : false;
+        const headerHeight: number = CANVAS_THEME.node.headerHeight;
+        const footerHeight: number = 14;
+        const centerY: number = this.y + headerHeight + (this.height - headerHeight - footerHeight) / 2;
 
-        const distLabel: string = this.formatDistributionLabel(2.0);
+        const distributionLabel: string = this.formatDistributionLabel(2.0);
+        const generatorCenterX: number = this.x + 26;
+        const generatorCircleRadius: number = 13;
 
-        const gx = this.x + 26;
-        const gr = 13;
-        ctx.beginPath();
-        ctx.arc(gx, yc, gr, 0, Math.PI * 2);
-        ctx.fillStyle = isBlocked ? "rgba(201, 179, 85, 0.25)" : "rgba(75, 148, 96, 0.16)";
-        ctx.fill();
-        ctx.strokeStyle = isBlocked ? CANVAS_THEME.states.blocked : "#4b9460";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
+        canvasContext.beginPath();
+        canvasContext.arc(generatorCenterX, centerY, generatorCircleRadius, 0, Math.PI * 2);
+        canvasContext.fillStyle = isBlocked ? "rgba(201, 179, 85, 0.25)" : "rgba(75, 148, 96, 0.16)";
+        canvasContext.fill();
+        canvasContext.strokeStyle = isBlocked ? CANVAS_THEME.states.blocked : "#4b9460";
+        canvasContext.lineWidth = 1.6;
+        canvasContext.stroke();
 
-        ctx.font = 'bold 13px Georgia, "Times New Roman", serif';
-        ctx.fillStyle = isBlocked ? "#e5cf6b" : "#6ab87e";
-        ctx.textAlign = "center";
-        ctx.fillText("λ", gx, yc + 4.5);
+        canvasContext.font = "bold 13px Georgia, \"Times New Roman\", serif";
+        canvasContext.fillStyle = isBlocked ? "#e5cf6b" : "#6ab87e";
+        canvasContext.textAlign = "center";
+        canvasContext.fillText("λ", generatorCenterX, centerY + 4.5);
 
-        ctx.font = "8.5px monospace";
-        ctx.fillStyle = "#cfd4dc";
-        ctx.textAlign = "left";
-        ctx.fillText(`t = ${distLabel}`, this.x + 44, yc - 2);
+        canvasContext.font = "8.5px monospace";
+        canvasContext.fillStyle = "#cfd4dc";
+        canvasContext.textAlign = "left";
+        canvasContext.fillText(`t = ${distributionLabel}`, this.x + 44, centerY - 2);
 
-        const qty = this.elementRef?.quantity ?? 0;
-        ctx.fillStyle = "#959ca8";
-        ctx.fillText(`Випущ: ${qty}`, this.x + 44, yc + 10);
+        const emittedCount: number = this.elementRef?.quantity ?? 0;
+        canvasContext.fillStyle = "#959ca8";
+        canvasContext.fillText(`Випущ: ${emittedCount}`, this.x + 44, centerY + 10);
 
-        this.renderServerToOutputLines(ctx, this.x + this.width - 18, yc);
+        this.renderServerToOutputLines(canvasContext, this.x + this.width - 18, centerY);
 
-        const bottomY = this.y + this.height - 4;
-        ctx.font = "9px monospace";
-        ctx.textAlign = "left";
-        ctx.fillStyle = isBlocked ? "#e5cf6b" : "#959ca8";
-        ctx.fillText(isBlocked ? "Генератор [Блок]" : "Генератор", this.x + 8, bottomY);
+        const bottomLineY: number = this.y + this.height - 4;
+        canvasContext.font = "9px monospace";
+        canvasContext.textAlign = "left";
+        canvasContext.fillStyle = isBlocked ? "#e5cf6b" : "#959ca8";
+        canvasContext.fillText(isBlocked ? "Генератор [Блок]" : "Генератор", this.x + 8, bottomLineY);
     }
 
-    private renderDisposeDiagram(ctx: CanvasRenderingContext2D): void {
-        const headerH = CANVAS_THEME.node.headerHeight;
-        const footerH = 26;
-        const yc = this.y + headerH + (this.height - headerH - footerH - 4) / 2;
+    private renderDisposeDiagram(canvasContext: CanvasRenderingContext2D): void {
+        const headerHeight: number = CANVAS_THEME.node.headerHeight;
+        const footerHeight: number = 26;
+        const centerY: number = this.y + headerHeight + (this.height - headerHeight - footerHeight - 4) / 2;
 
-        const disp = this.elementRef instanceof Dispose ? this.elementRef : null;
-        const qty = this.elementRef?.quantity ?? 0;
-        const avgLife = disp ? disp.getAverageLifetime().toFixed(2) : "0.00";
+        const disposeElement: Dispose | null = this.elementRef instanceof Dispose ? this.elementRef : null;
+        const exitedCount: number = this.elementRef?.quantity ?? 0;
+        const averageLifetimeLabel: string = disposeElement ? disposeElement.getAverageLifetime().toFixed(2) : "0.00";
 
-        const sx = this.x + this.width / 2;
-        const sr = 13;
-        ctx.strokeStyle = "#8a919e";
-        ctx.fillStyle = "#8a919e";
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(this.x, yc);
-        ctx.lineTo(sx - sr - 2, yc);
-        ctx.stroke();
+        const sinkCenterX: number = this.x + this.width / 2;
+        const sinkCircleRadius: number = 13;
 
-        this.drawMiniArrowhead(ctx, sx - sr - 2, yc);
+        canvasContext.strokeStyle = "#8a919e";
+        canvasContext.fillStyle = "#8a919e";
+        canvasContext.lineWidth = 1.4;
+        canvasContext.beginPath();
+        canvasContext.moveTo(this.x, centerY);
+        canvasContext.lineTo(sinkCenterX - sinkCircleRadius - 2, centerY);
+        canvasContext.stroke();
 
-        ctx.beginPath();
-        ctx.arc(sx, yc, sr, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(189, 82, 78, 0.16)";
-        ctx.fill();
-        ctx.strokeStyle = "#bd524e";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
+        this.drawMiniArrowhead(canvasContext, sinkCenterX - sinkCircleRadius - 2, centerY);
 
-        ctx.strokeStyle = "#d9736f";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(sx - 4.5, yc - 4.5);
-        ctx.lineTo(sx + 4.5, yc + 4.5);
-        ctx.moveTo(sx + 4.5, yc - 4.5);
-        ctx.lineTo(sx - 4.5, yc + 4.5);
-        ctx.stroke();
+        canvasContext.beginPath();
+        canvasContext.arc(sinkCenterX, centerY, sinkCircleRadius, 0, Math.PI * 2);
+        canvasContext.fillStyle = "rgba(189, 82, 78, 0.16)";
+        canvasContext.fill();
+        canvasContext.strokeStyle = "#bd524e";
+        canvasContext.lineWidth = 1.6;
+        canvasContext.stroke();
+
+        canvasContext.strokeStyle = "#d9736f";
+        canvasContext.lineWidth = 1.6;
+        canvasContext.beginPath();
+        canvasContext.moveTo(sinkCenterX - 4.5, centerY - 4.5);
+        canvasContext.lineTo(sinkCenterX + 4.5, centerY + 4.5);
+        canvasContext.moveTo(sinkCenterX + 4.5, centerY - 4.5);
+        canvasContext.lineTo(sinkCenterX - 4.5, centerY + 4.5);
+        canvasContext.stroke();
 
         const footerFirstLineY: number = this.y + this.height - 15;
         const footerSecondLineY: number = this.y + this.height - 4;
-        ctx.font = "9px monospace";
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#959ca8";
-        ctx.fillText(`Вибуло: ${qty}`, this.x + 8, footerFirstLineY);
-        ctx.fillText(`t̄: ${avgLife} од. часу`, this.x + 8, footerSecondLineY);
+        canvasContext.font = "9px monospace";
+        canvasContext.textAlign = "left";
+        canvasContext.fillStyle = "#959ca8";
+        canvasContext.fillText(`Вибуло: ${exitedCount}`, this.x + 8, footerFirstLineY);
+        canvasContext.fillText(`t̄: ${averageLifetimeLabel} од. часу`, this.x + 8, footerSecondLineY);
     }
 
-    private renderPorts(ctx: CanvasRenderingContext2D): void {
-        const ports = this.getPorts();
-        const r = CANVAS_THEME.port.radius;
+    private renderPorts(canvasContext: CanvasRenderingContext2D): void {
+        const portsList: VisualPort[] = this.getPorts();
+        const portRadius: number = CANVAS_THEME.port.radius;
 
-        for (const port of ports) {
-            ctx.beginPath();
-            ctx.arc(port.x, port.y, r, 0, Math.PI * 2);
-            ctx.fillStyle = port.type === "in" ? CANVAS_THEME.port.inputFill : CANVAS_THEME.port.outputFill;
-            ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = CANVAS_THEME.port.border;
-            ctx.stroke();
+        for (const port of portsList) {
+            canvasContext.beginPath();
+            canvasContext.arc(port.x, port.y, portRadius, 0, Math.PI * 2);
+            canvasContext.fillStyle =
+                port.type === "in" ? CANVAS_THEME.port.inputFill : CANVAS_THEME.port.outputFill;
+            canvasContext.fill();
+            canvasContext.lineWidth = 2;
+            canvasContext.strokeStyle = CANVAS_THEME.port.border;
+            canvasContext.stroke();
 
             if (port.label && port.type === "out") {
-                ctx.font = '9px "Segoe UI", sans-serif';
-                ctx.fillStyle = CANVAS_THEME.node.textSubtitle;
-                ctx.textAlign = "right";
-                ctx.fillText(port.label, port.x - 7, port.y + 3);
+                canvasContext.font = "9px \"Segoe UI\", sans-serif";
+                canvasContext.fillStyle = CANVAS_THEME.node.textSubtitle;
+                canvasContext.textAlign = "right";
+                canvasContext.fillText(port.label, port.x - 7, port.y + 3);
             }
         }
     }
 
     private roundRect(
-        ctx: CanvasRenderingContext2D,
-        x: number,
-        y: number,
-        w: number,
-        h: number,
-        radius: number | number[],
+        canvasContext: CanvasRenderingContext2D,
+        originX: number,
+        originY: number,
+        rectWidth: number,
+        rectHeight: number,
+        cornerRadius: number | number[],
     ): void {
-        let rTopLeft = 0;
-        let rTopRight = 0;
-        let rBottomRight = 0;
-        let rBottomLeft = 0;
+        let topLeftRadius: number = 0;
+        let topRightRadius: number = 0;
+        let bottomRightRadius: number = 0;
+        let bottomLeftRadius: number = 0;
 
-        if (typeof radius === "number") {
-            rTopLeft = rTopRight = rBottomRight = rBottomLeft = radius;
-        } else if (Array.isArray(radius) && radius.length === 4) {
-            [rTopLeft, rTopRight, rBottomRight, rBottomLeft] = radius;
+        if (typeof cornerRadius === "number") {
+            topLeftRadius = cornerRadius;
+            topRightRadius = cornerRadius;
+            bottomRightRadius = cornerRadius;
+            bottomLeftRadius = cornerRadius;
+        } else if (Array.isArray(cornerRadius) && cornerRadius.length === 4) {
+            [topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius] = cornerRadius;
         }
 
-        ctx.beginPath();
-        ctx.moveTo(x + rTopLeft, y);
-        ctx.lineTo(x + w - rTopRight, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + rTopRight);
-        ctx.lineTo(x + w, y + h - rBottomRight);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - rBottomRight, y + h);
-        ctx.lineTo(x + rBottomLeft, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - rBottomLeft);
-        ctx.lineTo(x, y + rTopLeft);
-        ctx.quadraticCurveTo(x, y, x + rTopLeft, y);
-        ctx.closePath();
+        canvasContext.beginPath();
+        canvasContext.moveTo(originX + topLeftRadius, originY);
+        canvasContext.lineTo(originX + rectWidth - topRightRadius, originY);
+        canvasContext.quadraticCurveTo(originX + rectWidth, originY, originX + rectWidth, originY + topRightRadius);
+        canvasContext.lineTo(originX + rectWidth, originY + rectHeight - bottomRightRadius);
+        canvasContext.quadraticCurveTo(
+            originX + rectWidth,
+            originY + rectHeight,
+            originX + rectWidth - bottomRightRadius,
+            originY + rectHeight,
+        );
+        canvasContext.lineTo(originX + bottomLeftRadius, originY + rectHeight);
+        canvasContext.quadraticCurveTo(
+            originX,
+            originY + rectHeight,
+            originX,
+            originY + rectHeight - bottomLeftRadius,
+        );
+        canvasContext.lineTo(originX, originY + topLeftRadius);
+        canvasContext.quadraticCurveTo(originX, originY, originX + topLeftRadius, originY);
+        canvasContext.closePath();
     }
 }

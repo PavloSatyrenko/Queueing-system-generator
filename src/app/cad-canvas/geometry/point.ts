@@ -3,36 +3,56 @@ export interface Point {
     y: number;
 }
 
+export interface RectangleBounds {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
 export class GeometryUtils {
-    public static distance(p1: Point, p2: Point): number {
-        const dx = p2.x - p1.x;
-        const dy = p2.y - p1.y;
-        return Math.sqrt(dx * dx + dy * dy);
+    public static distance(firstPoint: Point, secondPoint: Point): number {
+        const deltaX: number = secondPoint.x - firstPoint.x;
+        const deltaY: number = secondPoint.y - firstPoint.y;
+
+        return Math.sqrt(deltaX * deltaX + deltaY * deltaY);
     }
 
-    public static lerp(p1: Point, p2: Point, t: number): Point {
+    public static lerp(startPoint: Point, endPoint: Point, interpolationRatio: number): Point {
         return {
-            x: p1.x + (p2.x - p1.x) * t,
-            y: p1.y + (p2.y - p1.y) * t,
+            x: startPoint.x + (endPoint.x - startPoint.x) * interpolationRatio,
+            y: startPoint.y + (endPoint.y - startPoint.y) * interpolationRatio,
         };
     }
 
-    public static isPointInRect(p: Point, rect: { x: number; y: number; width: number; height: number }): boolean {
-        return p.x >= rect.x && p.x <= rect.x + rect.width && p.y >= rect.y && p.y <= rect.y + rect.height;
+    public static isPointInRect(targetPoint: Point, rectangleBounds: RectangleBounds): boolean {
+        return (
+            targetPoint.x >= rectangleBounds.x &&
+            targetPoint.x <= rectangleBounds.x + rectangleBounds.width &&
+            targetPoint.y >= rectangleBounds.y &&
+            targetPoint.y <= rectangleBounds.y + rectangleBounds.height
+        );
     }
 
-    public static distanceToSegment(p: Point, a: Point, b: Point): number {
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const l2 = dx * dx + dy * dy;
+    public static distanceToSegment(queryPoint: Point, segmentStart: Point, segmentEnd: Point): number {
+        const deltaX: number = segmentEnd.x - segmentStart.x;
+        const deltaY: number = segmentEnd.y - segmentStart.y;
+        const segmentLengthSquared: number = deltaX * deltaX + deltaY * deltaY;
 
-        if (l2 === 0) {
-            return GeometryUtils.distance(p, a);
+        if (segmentLengthSquared === 0) {
+            return GeometryUtils.distance(queryPoint, segmentStart);
         }
 
-        let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2;
-        t = Math.max(0, Math.min(1, t));
+        const rawProjectionRatio: number =
+            ((queryPoint.x - segmentStart.x) * deltaX + (queryPoint.y - segmentStart.y) * deltaY) /
+            segmentLengthSquared;
+        const clampedProjectionRatio: number = Math.max(0, Math.min(1, rawProjectionRatio));
 
-        return GeometryUtils.distance(p, { x: a.x + t * dx, y: a.y + t * dy });
+        const projectedPoint: Point = {
+            x: segmentStart.x + clampedProjectionRatio * deltaX,
+            y: segmentStart.y + clampedProjectionRatio * deltaY,
+        };
+
+        return GeometryUtils.distance(queryPoint, projectedPoint);
     }
 }

@@ -646,7 +646,7 @@ export class RouteBlockingEvaluator {
                 continue;
             }
 
-            if (currentChar === '"' || currentChar === "'") {
+            if (currentChar === "\"" || currentChar === "'") {
                 const quoteCharacter: string = currentChar;
                 cursorIndex += 1;
                 let stringBuffer: string = "";

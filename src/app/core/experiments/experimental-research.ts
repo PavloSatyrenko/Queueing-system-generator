@@ -5,7 +5,7 @@ import { Dispose } from "../elements/dispose.element";
 import { Element, SimulationEventPayload } from "../elements/element.base";
 import { Model, SchedulingAlgorithm } from "../model/model";
 import { SimulationReport, ElementStatRecord, EventStepRecord } from "../model/simulation-stats";
-import { createLecture5Benchmark } from "../benchmarks/lecture5.benchmark";
+import { BenchmarkTopologyData, createLecture5Benchmark } from "../benchmarks/lecture5.benchmark";
 
 export interface EventProtocolRow {
     stepNumber: number;
@@ -144,7 +144,7 @@ function computeMean(values: number[]): number {
         return 0;
     }
 
-    const totalSum: number = values.reduce((acc: number, item: number) => acc + item, 0);
+    const totalSum: number = values.reduce((accumulator: number, item: number): number => accumulator + item, 0);
 
     return totalSum / values.length;
 }
@@ -156,7 +156,7 @@ function computeSampleStd(values: number[]): number {
 
     const meanValue: number = computeMean(values);
     const squaredDeviationsSum: number = values.reduce(
-        (acc: number, item: number) => acc + Math.pow(item - meanValue, 2),
+        (accumulator: number, item: number): number => accumulator + Math.pow(item - meanValue, 2),
         0,
     );
 
@@ -283,7 +283,7 @@ function simulateModelWithWarmupDiscard(
 }
 
 function collectEventProtocol(): EventProtocolRow[] {
-    const benchmark = createLecture5Benchmark();
+    const benchmark: BenchmarkTopologyData = createLecture5Benchmark();
     const model: Model = benchmark.model;
     model.init();
 
@@ -319,7 +319,7 @@ function collectEventProtocol(): EventProtocolRow[] {
 }
 
 function runLecture5Verification(): { simulationTime: number; elements: ElementStatRecord[] } {
-    const benchmark = createLecture5Benchmark();
+    const benchmark: BenchmarkTopologyData = createLecture5Benchmark();
     const report: SimulationReport = benchmark.model.simulate(50000, 500);
 
     return {
@@ -559,7 +559,7 @@ export function runTransientPeriodAnalysis(): CompleteExperimentOutput["transien
     const queueTolerance: number = 0.5;
     const utilizationTolerance: number = 0.04;
 
-    const rawTrajectoryRecords: {
+    interface RawTrajectoryRecord {
         runIndex: number;
         times: number[];
         cumulativeMeanQueue1: number[];
@@ -568,10 +568,12 @@ export function runTransientPeriodAnalysis(): CompleteExperimentOutput["transien
         busyTimeAccumulatorSnapshots: number[];
         actualClockSnapshots: number[];
         channelsCount: number;
-    }[] = [];
+    }
+
+    const rawTrajectoryRecords: RawTrajectoryRecord[] = [];
 
     for (let runIndex: number = 1; runIndex <= trajectoryCount; runIndex++) {
-        const benchmark = createLecture5Benchmark();
+        const benchmark: BenchmarkTopologyData = createLecture5Benchmark();
         const model: Model = benchmark.model;
         model.setSampleStep(sampleStep);
         model.init();
@@ -624,16 +626,16 @@ export function runTransientPeriodAnalysis(): CompleteExperimentOutput["transien
     }
 
     const minimumSampleCount: number = Math.min(
-        ...rawTrajectoryRecords.map((record) => record.times.length),
+        ...rawTrajectoryRecords.map((record: RawTrajectoryRecord): number => record.times.length),
     );
     const commonTimes: number[] =
         minimumSampleCount > 0 ? rawTrajectoryRecords[0].times.slice(0, minimumSampleCount) : [];
 
-    const alignedQueueSeries: number[][] = rawTrajectoryRecords.map((record) =>
-        record.cumulativeMeanQueue1.slice(0, minimumSampleCount),
+    const alignedQueueSeries: number[][] = rawTrajectoryRecords.map(
+        (record: RawTrajectoryRecord): number[] => record.cumulativeMeanQueue1.slice(0, minimumSampleCount),
     );
-    const alignedUtilizationSeries: number[][] = rawTrajectoryRecords.map((record) =>
-        record.cumulativeUtilization1.slice(0, minimumSampleCount),
+    const alignedUtilizationSeries: number[][] = rawTrajectoryRecords.map(
+        (record: RawTrajectoryRecord): number[] => record.cumulativeUtilization1.slice(0, minimumSampleCount),
     );
 
     const queueSpreadByTime: number[] = computeSpreadSeries(alignedQueueSeries);
@@ -675,7 +677,8 @@ export function runTransientPeriodAnalysis(): CompleteExperimentOutput["transien
 
     const discardedTransientPeriod: number = commonTimes.length > 0 ? commonTimes[cutoffIndex] : 0;
 
-    const trajectories: TransientTrajectory[] = rawTrajectoryRecords.map((record) => {
+    const trajectories: TransientTrajectory[] = rawTrajectoryRecords.map(
+        (record: RawTrajectoryRecord): TransientTrajectory => {
         const steadyStateTimes: number[] = [];
         const steadyStateMeanQueue1: number[] = [];
         const steadyStateUtilization1: number[] = [];
@@ -715,8 +718,12 @@ export function runTransientPeriodAnalysis(): CompleteExperimentOutput["transien
         };
     });
 
-    const steadyQueueSeries: number[][] = trajectories.map((trajectory) => trajectory.steadyStateMeanQueue1);
-    const steadyUtilSeries: number[][] = trajectories.map((trajectory) => trajectory.steadyStateUtilization1);
+    const steadyQueueSeries: number[][] = trajectories.map(
+        (trajectory: TransientTrajectory): number[] => trajectory.steadyStateMeanQueue1,
+    );
+    const steadyUtilSeries: number[][] = trajectories.map(
+        (trajectory: TransientTrajectory): number[] => trajectory.steadyStateUtilization1,
+    );
     const steadyQueueSpreads: number[] = computeSpreadSeries(steadyQueueSeries);
     const steadyUtilSpreads: number[] = computeSpreadSeries(steadyUtilSeries);
 
@@ -726,7 +733,7 @@ export function runTransientPeriodAnalysis(): CompleteExperimentOutput["transien
     const pilotUtils: number[] = [];
 
     for (let replicationIndex: number = 0; replicationIndex < pilotReplications; replicationIndex++) {
-        const benchmark = createLecture5Benchmark();
+        const benchmark: BenchmarkTopologyData = createLecture5Benchmark();
         const queue1Element: QueueElement = benchmark.model.elements.find(
             (element: Element) => element.name === "Queue 1",
         ) as QueueElement;
@@ -833,7 +840,7 @@ function runComplexityExperiments(): ComplexityMeasurement[] {
                 stdTimeMs: Number(computeSampleStd(timeMsList).toFixed(3)),
                 meanEvents: Number(computeMean(eventsList).toFixed(1)),
                 allOperations: operationsList,
-                allTimesMs: timeMsList.map((val: number) => Number(val.toFixed(4))),
+                allTimesMs: timeMsList.map((elapsedTimeMs: number): number => Number(elapsedTimeMs.toFixed(4))),
             });
         }
     }
@@ -1032,7 +1039,7 @@ function runRoutingStrategyComparison(): StrategyComparisonRow[] {
 }
 
 function collectSojournTimeSamples(): number[] {
-    const benchmark = createLecture5Benchmark();
+    const benchmark: BenchmarkTopologyData = createLecture5Benchmark();
     const model: Model = benchmark.model;
     const exitSink: Dispose = model.elements.find((element: Element) => element instanceof Dispose) as Dispose;
 
@@ -1052,9 +1059,9 @@ function collectSojournTimeSamples(): number[] {
 
 export function runAllCourseworkExperiments(): CompleteExperimentOutput {
     const eventProtocol: EventProtocolRow[] = collectEventProtocol();
-    const lecture5Verification = runLecture5Verification();
+    const lecture5Verification: CompleteExperimentOutput["lecture5Verification"] = runLecture5Verification();
     const verificationScenarios: VerificationScenarioResult[] = runVerificationScenarios();
-    const transientAnalysis = runTransientPeriodAnalysis();
+    const transientAnalysis: CompleteExperimentOutput["transientAnalysis"] = runTransientPeriodAnalysis();
     const complexityComparison: ComplexityMeasurement[] = runComplexityExperiments();
     const factorial2kExperiment: FactorialRunRow[] = runFactorial2kExperiment(
         transientAnalysis.discardedTransientPeriod,

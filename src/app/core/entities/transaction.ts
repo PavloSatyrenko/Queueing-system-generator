@@ -9,7 +9,7 @@ export interface EntityTraceEntry {
 }
 
 export class Transaction {
-    private static sequenceId = 0;
+    private static sequenceId: number = 0;
 
     public readonly id: number;
     public readonly createdAt: number;
@@ -46,18 +46,18 @@ export class Transaction {
     }
 
     public recordServiceStart(elementId: number, time: number): void {
-        for (let i = this.history.length - 1; i >= 0; i--) {
-            if (this.history[i].elementId === elementId) {
-                this.history[i].serviceStartTime = time;
+        for (let traceIndex: number = this.history.length - 1; traceIndex >= 0; traceIndex--) {
+            if (this.history[traceIndex].elementId === elementId) {
+                this.history[traceIndex].serviceStartTime = time;
                 break;
             }
         }
     }
 
     public recordDeparture(elementId: number, time: number): void {
-        for (let i = this.history.length - 1; i >= 0; i--) {
-            if (this.history[i].elementId === elementId) {
-                this.history[i].departureTime = time;
+        for (let traceIndex: number = this.history.length - 1; traceIndex >= 0; traceIndex--) {
+            if (this.history[traceIndex].elementId === elementId) {
+                this.history[traceIndex].departureTime = time;
                 break;
             }
         }
