@@ -221,6 +221,16 @@
     border-radius: 3px;
 }
 
+.badge-warn {
+    padding: 2px 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #d6a656;
+    background-color: rgb(191, 139, 59, 0.16);
+    border: 1px solid #bf8b3b;
+    border-radius: 3px;
+}
+
 .badge-na {
     font-size: 11.5px;
     color: #959ca8;

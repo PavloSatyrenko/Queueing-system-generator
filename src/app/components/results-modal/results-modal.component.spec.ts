@@ -46,6 +46,14 @@ describe("ResultsModalComponent", (): void => {
         expect(smoOneRow).toBeDefined();
         expect(smoOneRow!.simulated).toBeDefined();
         expect(smoOneRow!.simulated!.meanQueue).toBeGreaterThan(0);
+        expect(typeof smoOneRow!.isWithinTolerance).toBe("boolean");
+
+        controllerService.reset();
+        controllerService.openReportModal();
+
+        const resetRows: VerificationRow[] = component.getVerificationData();
+
+        expect(resetRows.every((row: VerificationRow): boolean => row.isWithinTolerance === false)).toBe(true);
     });
 
     it("should switch modal tabs and close via controller service", (): void => {

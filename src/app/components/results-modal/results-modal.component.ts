@@ -4,9 +4,9 @@ import {
     ElementRef,
     ViewChild,
     AfterViewInit,
+    OnDestroy,
     effect
 } from "@angular/core";
-import { CommonModule } from "@angular/common";
 import { SimulationControllerService } from "../../services/simulation-controller.service";
 import {
     LECTURE_5_ANALYTICAL_RESULTS,
@@ -20,15 +20,19 @@ export interface VerificationRow {
     simulated: ElementStatRecord | undefined;
     qErrorPct: number;
     uErrorPct: number;
+    isWithinTolerance: boolean;
 }
 
 @Component({
     selector: "app-results-modal",
-    imports: [CommonModule],
+    imports: [],
     templateUrl: "./results-modal.component.html",
     styleUrl: "./results-modal.component.css"
 })
-export class ResultsModalComponent implements AfterViewInit {
+export class ResultsModalComponent implements AfterViewInit, OnDestroy {
+    private static readonly MAX_QUEUE_ERROR_PERCENT: number = 15;
+    private static readonly MAX_UTILIZATION_ERROR_PERCENT: number = 10;
+
     public readonly simService: SimulationControllerService = inject(SimulationControllerService);
 
     @ViewChild("chartCanvas")
@@ -40,6 +44,7 @@ export class ResultsModalComponent implements AfterViewInit {
     private readonly analyticalResults: Record<string, AnalyticalReference> = LECTURE_5_ANALYTICAL_RESULTS;
 
     private wasModalOpen: boolean = false;
+    private chartRenderTimerId: ReturnType<typeof setTimeout> | null = null;
 
     public constructor() {
         effect((): void => {
@@ -53,9 +58,7 @@ export class ResultsModalComponent implements AfterViewInit {
             this.wasModalOpen = isOpen;
 
             if (isOpen && this.activeTab === "CHARTS") {
-                setTimeout((): void => {
-                    this.renderChart();
-                }, 50);
+                this.scheduleChartRender();
             }
         });
     }
@@ -66,6 +69,26 @@ export class ResultsModalComponent implements AfterViewInit {
         }
     }
 
+    public ngOnDestroy(): void {
+        this.clearChartRenderTimer();
+    }
+
+    private clearChartRenderTimer(): void {
+        if (this.chartRenderTimerId !== null) {
+            clearTimeout(this.chartRenderTimerId);
+            this.chartRenderTimerId = null;
+        }
+    }
+
+    private scheduleChartRender(): void {
+        this.clearChartRenderTimer();
+
+        this.chartRenderTimerId = setTimeout((): void => {
+            this.chartRenderTimerId = null;
+            this.renderChart();
+        }, 50);
+    }
+
     public onClose(): void {
         this.simService.closeReportModal();
     }
@@ -74,9 +97,7 @@ export class ResultsModalComponent implements AfterViewInit {
         this.activeTab = tab;
 
         if (tab === "CHARTS") {
-            setTimeout((): void => {
-                this.renderChart();
-            }, 50);
+            this.scheduleChartRender();
         }
     }
 
@@ -155,12 +176,19 @@ export class ResultsModalComponent implements AfterViewInit {
                 }
             }
 
+            const isWithinTolerance: boolean =
+                Boolean(combinedSimulatedRecord) &&
+                report.actualModelTime > 0 &&
+                queueErrorPercentage <= ResultsModalComponent.MAX_QUEUE_ERROR_PERCENT &&
+                utilizationErrorPercentage <= ResultsModalComponent.MAX_UTILIZATION_ERROR_PERCENT;
+
             verificationRows.push({
                 name: benchmarkKey,
                 analytical: analyticalRef,
                 simulated: combinedSimulatedRecord,
                 qErrorPct: queueErrorPercentage,
-                uErrorPct: utilizationErrorPercentage
+                uErrorPct: utilizationErrorPercentage,
+                isWithinTolerance
             });
         }
 
@@ -233,10 +261,10 @@ export class ResultsModalComponent implements AfterViewInit {
         renderingContext.fillStyle = "#1f2227";
         renderingContext.fillRect(0, 0, canvasWidth, canvasHeight);
 
-        const paddingLeft: number = 50;
+        const paddingLeft: number = 64;
         const paddingRight: number = 145;
         const paddingTop: number = 30;
-        const paddingBottom: number = 40;
+        const paddingBottom: number = 42;
 
         const plotWidth: number = canvasWidth - paddingLeft - paddingRight;
         const plotHeight: number = canvasHeight - paddingTop - paddingBottom;
@@ -276,9 +304,10 @@ export class ResultsModalComponent implements AfterViewInit {
         renderingContext.lineWidth = 1;
         renderingContext.fillStyle = "#959ca8";
         renderingContext.font = "10px monospace";
-        renderingContext.textAlign = "left";
 
         const verticalGridSteps: number = 5;
+
+        renderingContext.textAlign = "right";
 
         for (let stepIndex: number = 0; stepIndex <= verticalGridSteps; stepIndex++) {
             const coordinateY: number = paddingTop + plotHeight - (stepIndex / verticalGridSteps) * plotHeight;
@@ -289,22 +318,28 @@ export class ResultsModalComponent implements AfterViewInit {
             renderingContext.lineTo(paddingLeft + plotWidth, coordinateY);
             renderingContext.stroke();
 
-            renderingContext.fillText(labelValue.toFixed(2), 10, coordinateY + 3);
+            renderingContext.fillText(labelValue.toFixed(2), paddingLeft - 8, coordinateY + 3);
         }
 
         const horizontalGridSteps: number = 5;
 
+        renderingContext.textAlign = "center";
+
         for (let stepIndex: number = 0; stepIndex <= horizontalGridSteps; stepIndex++) {
             const coordinateX: number = paddingLeft + (stepIndex / horizontalGridSteps) * plotWidth;
             const timeLabelValue: number = (stepIndex / horizontalGridSteps) * maxTimeValue;
+            const formattedTimeLabel: string =
+                maxTimeValue < 10 ? timeLabelValue.toFixed(2) : timeLabelValue.toFixed(0);
 
             renderingContext.beginPath();
             renderingContext.moveTo(coordinateX, paddingTop);
             renderingContext.lineTo(coordinateX, paddingTop + plotHeight);
             renderingContext.stroke();
 
-            renderingContext.fillText(timeLabelValue.toFixed(0), coordinateX - 10, paddingTop + plotHeight + 16);
+            renderingContext.fillText(formattedTimeLabel, coordinateX, paddingTop + plotHeight + 16);
         }
+
+        renderingContext.textAlign = "left";
 
         const maxLegendTextWidth: number = Math.max(40, paddingRight - 42);
 
@@ -347,14 +382,16 @@ export class ResultsModalComponent implements AfterViewInit {
 
         renderingContext.fillStyle = "#959ca8";
         renderingContext.font = "10px sans-serif";
-        renderingContext.fillText("Час (t, од. часу)", paddingLeft + plotWidth / 2 - 42, canvasHeight - 8);
+        renderingContext.textAlign = "center";
+        renderingContext.fillText("Час (t, од. часу)", paddingLeft + plotWidth / 2, canvasHeight - 8);
 
         renderingContext.save();
         renderingContext.translate(14, paddingTop + plotHeight / 2);
         renderingContext.rotate(-Math.PI / 2);
+        renderingContext.textAlign = "center";
         renderingContext.fillText(
             this.chartMetric === "QUEUE" ? "Довжина черги L(t)" : "Завантаження \u03B7(t)",
-            -45,
+            0,
             0
         );
         renderingContext.restore();
