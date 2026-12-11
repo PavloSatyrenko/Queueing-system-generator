@@ -1,5 +1,4 @@
 import { Component, inject } from "@angular/core";
-import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { SimulationControllerService } from "../../services/simulation-controller.service";
 import { CanvasStateService } from "../../services/canvas-state.service";
@@ -7,7 +6,7 @@ import { HotkeyService } from "../../services/hotkey.service";
 
 @Component({
     selector: "app-toolbar",
-    imports: [CommonModule, FormsModule],
+    imports: [FormsModule],
     templateUrl: "./toolbar.component.html",
     styleUrl: "./toolbar.component.css"
 })

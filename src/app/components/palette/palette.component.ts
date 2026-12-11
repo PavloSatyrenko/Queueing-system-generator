@@ -1,5 +1,4 @@
 import { Component, inject } from "@angular/core";
-import { CommonModule } from "@angular/common";
 import { CanvasStateService } from "../../services/canvas-state.service";
 import { CANVAS_THEME } from "../../cad-canvas/visual-elements/canvas-theme";
 
@@ -14,7 +13,7 @@ export interface PaletteItem {
 
 @Component({
     selector: "app-palette",
-    imports: [CommonModule],
+    imports: [],
     templateUrl: "./palette.component.html",
     styleUrl: "./palette.component.css"
 })

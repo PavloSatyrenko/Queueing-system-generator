@@ -1,5 +1,4 @@
-import { Component, inject, computed } from "@angular/core";
-import { CommonModule } from "@angular/common";
+import { Component, Signal, WritableSignal, inject, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { CanvasStateService } from "../../services/canvas-state.service";
 import { SimulationControllerService } from "../../services/simulation-controller.service";
@@ -26,7 +25,7 @@ export type ArcNumericParameterMode = "NONE" | "GROUP" | "UNGROUP";
 
 @Component({
     selector: "app-inspector",
-    imports: [CommonModule, FormsModule],
+    imports: [FormsModule],
     templateUrl: "./inspector.component.html",
     styleUrl: "./inspector.component.css"
 })
@@ -35,21 +34,21 @@ export class InspectorComponent {
     public readonly canvasState: CanvasStateService = inject(CanvasStateService);
     public readonly simService: SimulationControllerService = inject(SimulationControllerService);
 
-    public readonly selectedTarget = this.canvasState.selectedTarget;
+    public readonly selectedTarget: WritableSignal<SelectionTarget> = this.canvasState.selectedTarget;
 
-    public readonly selectedNode = computed<VisualNode | null>(() => {
+    public readonly selectedNode: Signal<VisualNode | null> = computed<VisualNode | null>((): VisualNode | null => {
         const currentSelection: SelectionTarget = this.selectedTarget();
 
         return currentSelection?.type === "node" ? currentSelection.node : null;
     });
 
-    public readonly selectedEdge = computed<VisualEdge | null>(() => {
+    public readonly selectedEdge: Signal<VisualEdge | null> = computed<VisualEdge | null>((): VisualEdge | null => {
         const currentSelection: SelectionTarget = this.selectedTarget();
 
         return currentSelection?.type === "edge" ? currentSelection.edge : null;
     });
 
-    public readonly outgoingEdges = computed<VisualEdge[]>(() => {
+    public readonly outgoingEdges: Signal<VisualEdge[]> = computed<VisualEdge[]>((): VisualEdge[] => {
         this.canvasState.edgesCount();
         this.canvasState.edgeParamsRevision();
 
@@ -68,7 +67,7 @@ export class InspectorComponent {
             );
     });
 
-    public readonly outgoingProbabilitiesSum = computed<number>(() => {
+    public readonly outgoingProbabilitiesSum: Signal<number> = computed<number>((): number => {
         this.canvasState.edgeParamsRevision();
 
         const edgesList: VisualEdge[] = this.outgoingEdges();
@@ -80,7 +79,7 @@ export class InspectorComponent {
         );
     });
 
-    public readonly otherQueueNodes = computed<VisualNode[]>(() => {
+    public readonly otherQueueNodes: Signal<VisualNode[]> = computed<VisualNode[]>((): VisualNode[] => {
         this.canvasState.nodesCount();
         this.canvasState.edgeParamsRevision();
 
@@ -92,7 +91,7 @@ export class InspectorComponent {
         );
     });
 
-    public readonly conditionTargetNodes = computed<VisualNode[]>(() => {
+    public readonly conditionTargetNodes: Signal<VisualNode[]> = computed<VisualNode[]>((): VisualNode[] => {
         this.canvasState.nodesCount();
         this.canvasState.edgeParamsRevision();
 
@@ -687,6 +686,11 @@ export class InspectorComponent {
             rawCapacity === "Infinity" ||
             rawCapacity === undefined
         );
+    }
+
+    public onBufferUnboundedChange(changeEvent: Event): void {
+        const checkboxElement: HTMLInputElement = changeEvent.target as HTMLInputElement;
+        this.onBufferUnboundedToggle(checkboxElement.checked);
     }
 
     public onBufferUnboundedToggle(isUnbounded: boolean): void {

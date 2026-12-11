@@ -41,7 +41,7 @@
                                         <td class="col-seq mono">{{ entry.sequenceNumber }}</td>
                                         <td class="col-time mono">{{ entry.time.toFixed(4) }}</td>
                                         <td class="col-type">
-                                            <span class="event-badge" [ngClass]="getEventBadgeClass(entry.eventType)">
+                                            <span [class]="'event-badge ' + getEventBadgeClass(entry.eventType)">
                                                 {{ getEventTypeLabel(entry.eventType) }}
                                             </span>
                                         </td>

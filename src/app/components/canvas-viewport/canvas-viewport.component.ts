@@ -7,14 +7,14 @@ import {
     inject,
     HostListener
 } from "@angular/core";
-import { CommonModule } from "@angular/common";
+import { Point } from "../../cad-canvas/geometry/point";
 import { CanvasStateService } from "../../services/canvas-state.service";
 import { SimulationControllerService } from "../../services/simulation-controller.service";
 import { HotkeyService } from "../../services/hotkey.service";
 
 @Component({
     selector: "app-canvas-viewport",
-    imports: [CommonModule],
+    imports: [],
     templateUrl: "./canvas-viewport.component.html",
     styleUrl: "./canvas-viewport.component.css"
 })
@@ -76,7 +76,7 @@ export class CanvasViewportComponent implements AfterViewInit, OnDestroy {
         const screenXCoordinate: number = dragEvent.clientX - canvasBoundingRect.left;
         const screenYCoordinate: number = dragEvent.clientY - canvasBoundingRect.top;
 
-        const worldCoordinates = this.canvasState.canvasManager.screenToWorld({
+        const worldCoordinates: Point = this.canvasState.canvasManager.screenToWorld({
             x: screenXCoordinate,
             y: screenYCoordinate
         });

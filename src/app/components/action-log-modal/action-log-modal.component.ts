@@ -1,5 +1,4 @@
 import { Component, Signal, computed, inject } from "@angular/core";
-import { CommonModule } from "@angular/common";
 import { SimulationEventPayload } from "../../core/elements/element.base";
 import {
     SimulationActionLogEntry,
@@ -8,7 +7,7 @@ import {
 
 @Component({
     selector: "app-action-log-modal",
-    imports: [CommonModule],
+    imports: [],
     templateUrl: "./action-log-modal.component.html",
     styleUrl: "./action-log-modal.component.css"
 })
