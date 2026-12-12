@@ -5,12 +5,14 @@ import { VisualEdge } from "./visual-elements/visual-edge";
 import { VisualParticle } from "./visual-elements/visual-particle";
 import { CANVAS_THEME } from "./visual-elements/canvas-theme";
 import { RouteConnection } from "../core/elements/element.base";
+import { QueueElement } from "../core/elements/queue.element";
 
 export type SelectionTarget = { type: "node"; node: VisualNode } | { type: "edge"; edge: VisualEdge } | null;
 
 export interface CanvasManagerCallbacks {
     onSelectionChanged?: (target: SelectionTarget) => void;
     onTopologyChanged?: () => void;
+    onStructureChanged?: () => void;
     onPortConnected?: (sourceNodeId: string, sourcePortId: string, targetNodeId: string, targetPortId: string) => void;
     onConnectionRejected?: (reasonMessage: string) => void;
     onZoomChanged?: (zoom: number) => void;
@@ -147,7 +149,28 @@ export class CanvasManager {
         this.selectNode(node);
         this.markRoutingDirty();
         this.callbacks.onTopologyChanged?.();
+        this.callbacks.onStructureChanged?.();
         this.requestRender();
+    }
+
+    private cleanupReferencesToDeletedNodes(deletedIdsSet: Set<string>): void {
+        for (const remainingNode of this.nodes) {
+            const jockeyingTargetId: unknown = remainingNode.params["jockeyingTargetNodeId"];
+
+            if (typeof jockeyingTargetId === "string" && deletedIdsSet.has(jockeyingTargetId)) {
+                delete remainingNode.params["jockeyingTargetNodeId"];
+
+                if (remainingNode.elementRef instanceof QueueElement) {
+                    remainingNode.elementRef.jockeyingTarget = null;
+                }
+            }
+        }
+
+        for (const remainingEdge of this.edges) {
+            if (remainingEdge.blocking?.targetNodeId && deletedIdsSet.has(remainingEdge.blocking.targetNodeId)) {
+                remainingEdge.blocking.targetNodeId = remainingEdge.targetNodeId;
+            }
+        }
     }
 
     public removeNode(nodeId: string): void {
@@ -156,6 +179,7 @@ export class CanvasManager {
             (visualEdge: VisualEdge) => visualEdge.sourceNodeId !== nodeId && visualEdge.targetNodeId !== nodeId,
         );
         this.nodesMap.delete(nodeId);
+        this.cleanupReferencesToDeletedNodes(new Set<string>([nodeId]));
 
         if (this.hoveredNode && this.hoveredNode.id === nodeId) {
             this.hoveredNode = null;
@@ -188,6 +212,7 @@ export class CanvasManager {
 
         this.markRoutingDirty();
         this.callbacks.onTopologyChanged?.();
+        this.callbacks.onStructureChanged?.();
         this.requestRender();
     }
 
@@ -212,6 +237,8 @@ export class CanvasManager {
             this.nodesMap.delete(removedNodeId);
         }
 
+        this.cleanupReferencesToDeletedNodes(selectedIdsSet);
+
         this.hoveredNode = null;
         this.hoveredEdge = null;
         this.hoveredPort = null;
@@ -220,6 +247,7 @@ export class CanvasManager {
         this.clearSelection();
         this.markRoutingDirty();
         this.callbacks.onTopologyChanged?.();
+        this.callbacks.onStructureChanged?.();
         this.requestRender();
 
         return true;
@@ -230,6 +258,30 @@ export class CanvasManager {
             return {
                 valid: false,
                 reason: "Не можна з'єднати елемент із самим собою",
+            };
+        }
+
+        const sourceVisualNode: VisualNode | undefined = this.nodesMap.get(sourceNodeId);
+        const targetVisualNode: VisualNode | undefined = this.nodesMap.get(targetNodeId);
+
+        if (!sourceVisualNode || !targetVisualNode) {
+            return {
+                valid: false,
+                reason: "Вихідний або цільовий елемент не знайдено",
+            };
+        }
+
+        if (sourceVisualNode.type === "Dispose") {
+            return {
+                valid: false,
+                reason: "Вихід не може мати вихідних зв'язків",
+            };
+        }
+
+        if (targetVisualNode.type === "Create") {
+            return {
+                valid: false,
+                reason: "Джерело не може мати вхідних зв'язків",
             };
         }
 
@@ -245,11 +297,8 @@ export class CanvasManager {
             };
         }
 
-        const sourceVisualNode: VisualNode | undefined = this.nodesMap.get(sourceNodeId);
-        const targetVisualNode: VisualNode | undefined = this.nodesMap.get(targetNodeId);
-
-        if (sourceVisualNode?.type === "Queue") {
-            if (targetVisualNode?.type !== "Process") {
+        if (sourceVisualNode.type === "Queue") {
+            if (targetVisualNode.type !== "Process") {
                 return {
                     valid: false,
                     reason: "Черга може бути приєднана лише до блоку СМО (Пристрій)",
@@ -343,6 +392,7 @@ export class CanvasManager {
         this.selectEdge(edge);
         this.markRoutingDirty();
         this.callbacks.onTopologyChanged?.();
+        this.callbacks.onStructureChanged?.();
         this.requestRender();
 
         return true;
@@ -383,6 +433,7 @@ export class CanvasManager {
 
         this.markRoutingDirty();
         this.callbacks.onTopologyChanged?.();
+        this.callbacks.onStructureChanged?.();
         this.requestRender();
     }
 

@@ -157,4 +157,37 @@ describe("TopologySerializer", (): void => {
         expect(secondProcessStats?.quantity).toBe(3);
         expect(exitStats?.quantity).toBe(3);
     });
+
+    it("should reject unsupported node types and sanitize invalid edges during JSON import", (): void => {
+        expect((): void => {
+            TopologySerializer.importFromJson(
+                JSON.stringify({
+                    version: "1.0.0",
+                    timestamp: "",
+                    nodes: [{ id: "n1", type: "UnknownType", name: "Bad", x: 0, y: 0, params: {} }],
+                    edges: [],
+                }),
+            );
+        }).toThrow();
+
+        const importedData: TopologyData = TopologySerializer.importFromJson(
+            JSON.stringify({
+                version: "1.0.0",
+                timestamp: "",
+                nodes: [
+                    { id: "c1", type: "Create", name: "Src", x: 0, y: 0, params: {} },
+                    { id: "d1", type: "Dispose", name: "Sink", x: 200, y: 0, params: {} },
+                ],
+                edges: [
+                    { id: "e-valid", sourceNodeId: "c1", targetNodeId: "d1", sourcePortId: "out-0", targetPortId: "in-0", probability: 1, priority: 1 },
+                    { id: "e-dup", sourceNodeId: "c1", targetNodeId: "d1", sourcePortId: "out-0", targetPortId: "in-0", probability: 1, priority: 1 },
+                    { id: "e-rev", sourceNodeId: "d1", targetNodeId: "c1", sourcePortId: "out-0", targetPortId: "in-0", probability: 1, priority: 1 },
+                    { id: "e-ghost", sourceNodeId: "c1", targetNodeId: "missing", sourcePortId: "out-0", targetPortId: "in-0", probability: 1, priority: 1 },
+                ],
+            }),
+        );
+
+        expect(importedData.edges.length).toBe(1);
+        expect(importedData.edges[0].id).toBe("e-valid");
+    });
 });

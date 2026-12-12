@@ -173,6 +173,10 @@ export class TopologySerializer {
         return JSON.stringify(serializedData, null, 2);
     }
 
+    private static isValidNodeType(rawType: unknown): rawType is TopologyData["nodes"][number]["type"] {
+        return rawType === "Create" || rawType === "Queue" || rawType === "Process" || rawType === "Dispose";
+    }
+
     public static importFromJson(jsonString: string): TopologyData {
         const parsedData: TopologyData = JSON.parse(jsonString) as TopologyData;
 
@@ -186,7 +190,30 @@ export class TopologySerializer {
         >();
 
         for (const nodeEntry of parsedData.nodes) {
+            if (!nodeEntry || typeof nodeEntry !== "object") {
+                throw new Error("Invalid topology JSON: malformed node entry");
+            }
+
+            if (typeof nodeEntry.id !== "string" || nodeEntry.id.trim().length === 0) {
+                throw new Error("Invalid topology JSON: node id must be a non-empty string");
+            }
+
+            if (nodeTypeById.has(nodeEntry.id)) {
+                throw new Error(`Invalid topology JSON: duplicate node id "${nodeEntry.id}"`);
+            }
+
+            if (!TopologySerializer.isValidNodeType(nodeEntry.type)) {
+                throw new Error(`Invalid topology JSON: unsupported node type "${String(nodeEntry.type)}"`);
+            }
+
             nodeTypeById.set(nodeEntry.id, nodeEntry.type);
+
+            nodeEntry.name =
+                typeof nodeEntry.name === "string" && nodeEntry.name.trim().length > 0
+                    ? nodeEntry.name
+                    : nodeEntry.type;
+            nodeEntry.x = TopologySerializer.parseFiniteNumber(nodeEntry.x, 0);
+            nodeEntry.y = TopologySerializer.parseFiniteNumber(nodeEntry.y, 0);
 
             if (!nodeEntry.params || typeof nodeEntry.params !== "object") {
                 nodeEntry.params = {};
@@ -203,8 +230,64 @@ export class TopologySerializer {
             }
         }
 
-        for (const edgeEntry of parsedData.edges) {
-            const isQueueSource: boolean = nodeTypeById.get(edgeEntry.sourceNodeId) === "Queue";
+        const sanitizedEdges: TopologyData["edges"] = [];
+        const seenDirectedPairs: Set<string> = new Set<string>();
+        const connectedQueueIds: Set<string> = new Set<string>();
+
+        for (let edgeIndex: number = 0; edgeIndex < parsedData.edges.length; edgeIndex++) {
+            const edgeEntry: TopologyData["edges"][number] = parsedData.edges[edgeIndex];
+
+            if (!edgeEntry || typeof edgeEntry !== "object") {
+                continue;
+            }
+
+            const sourceType: TopologyData["nodes"][number]["type"] | undefined = nodeTypeById.get(
+                edgeEntry.sourceNodeId,
+            );
+            const targetType: TopologyData["nodes"][number]["type"] | undefined = nodeTypeById.get(
+                edgeEntry.targetNodeId,
+            );
+
+            if (!sourceType || !targetType || edgeEntry.sourceNodeId === edgeEntry.targetNodeId) {
+                continue;
+            }
+
+            if (sourceType === "Dispose" || targetType === "Create") {
+                continue;
+            }
+
+            const directedPairKey: string = `${edgeEntry.sourceNodeId}->${edgeEntry.targetNodeId}`;
+
+            if (seenDirectedPairs.has(directedPairKey)) {
+                continue;
+            }
+
+            const isQueueSource: boolean = sourceType === "Queue";
+
+            if (isQueueSource) {
+                if (targetType !== "Process" || connectedQueueIds.has(edgeEntry.sourceNodeId)) {
+                    continue;
+                }
+
+                connectedQueueIds.add(edgeEntry.sourceNodeId);
+            }
+
+            seenDirectedPairs.add(directedPairKey);
+
+            edgeEntry.id =
+                typeof edgeEntry.id === "string" && edgeEntry.id.trim().length > 0
+                    ? edgeEntry.id
+                    : `edge-imported-${edgeIndex + 1}`;
+            edgeEntry.sourcePortId =
+                typeof edgeEntry.sourcePortId === "string" && edgeEntry.sourcePortId.trim().length > 0
+                    ? edgeEntry.sourcePortId
+                    : "out-0";
+            edgeEntry.targetPortId =
+                typeof edgeEntry.targetPortId === "string" && edgeEntry.targetPortId.trim().length > 0
+                    ? edgeEntry.targetPortId
+                    : "in-0";
+            edgeEntry.probability = Math.max(0, TopologySerializer.parseFiniteNumber(edgeEntry.probability, 1.0));
+            edgeEntry.priority = TopologySerializer.parseFiniteNumber(edgeEntry.priority, 1);
             edgeEntry.inputEntitiesCount = isQueueSource
                 ? 1
                 : TopologySerializer.parseInputEntitiesCount(edgeEntry.inputEntitiesCount, edgeEntry.batchFactor);
@@ -215,7 +298,11 @@ export class TopologySerializer {
             if (isQueueSource) {
                 edgeEntry.blocking = { mode: "NONE" };
             }
+
+            sanitizedEdges.push(edgeEntry);
         }
+
+        parsedData.edges = sanitizedEdges;
 
         return parsedData;
     }
@@ -365,6 +452,10 @@ export class TopologySerializer {
                 case "Dispose": {
                     domainElement = new Dispose(visualNode.name);
                     break;
+                }
+
+                default: {
+                    throw new Error(`Unsupported visual node type "${String(visualNode.type)}"`);
                 }
             }
 

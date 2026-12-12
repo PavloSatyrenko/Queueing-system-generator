@@ -81,6 +81,22 @@ describe("CanvasManager", (): void => {
         expect(queueEdgeAdded).toBe(true);
         expect(canvasManager.canConnectNodes("q1", "p1").valid).toBe(false);
         expect(canvasManager.canConnectNodes("q1", "p2").valid).toBe(false);
+        expect(canvasManager.canConnectNodes("d1", "p1").valid).toBe(false);
+        expect(canvasManager.canConnectNodes("p1", "c1").valid).toBe(false);
+        expect(canvasManager.canConnectNodes("missing", "p1").valid).toBe(false);
+
+        queueNodeOne.params["jockeyingTargetNodeId"] = "p2";
+        const blockingEdge: VisualEdge = new VisualEdge("e-cp", "c1", "p1", "out-0", "in-0", 1, 1, 1, {
+            mode: "CHANNEL_COMPARE",
+            targetNodeId: "p2",
+            operator: ">=",
+            threshold: 1,
+        });
+        canvasManager.addEdge(blockingEdge);
+        canvasManager.removeNode("p2");
+
+        expect(queueNodeOne.params["jockeyingTargetNodeId"]).toBeUndefined();
+        expect(blockingEdge.blocking.targetNodeId).toBe("p1");
     });
 
     it("should manage nodes, edges, zoom, coordinate conversion, and callbacks", (): void => {
