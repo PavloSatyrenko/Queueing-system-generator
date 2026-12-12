@@ -130,10 +130,14 @@ describe("RouteBlockingEvaluator", (): void => {
         );
         const invalidEmptyResult: ExpressionValidationResult = RouteBlockingEvaluator.validateExpression("   ");
         const invalidSyntaxResult: ExpressionValidationResult = RouteBlockingEvaluator.validateExpression("q(QueueA +");
+        const invalidNumberResult: ExpressionValidationResult = RouteBlockingEvaluator.validateExpression("q() > 1.2.3");
+        const invalidDotResult: ExpressionValidationResult = RouteBlockingEvaluator.validateExpression("q() > .");
 
         expect(validResult.valid).toBe(true);
         expect(invalidEmptyResult.valid).toBe(false);
         expect(invalidSyntaxResult.valid).toBe(false);
+        expect(invalidNumberResult.valid).toBe(false);
+        expect(invalidDotResult.valid).toBe(false);
 
         const queueElement: InspectableSimulationElement = createInspectableStub({
             id: 21,

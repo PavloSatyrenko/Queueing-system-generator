@@ -257,7 +257,7 @@ export abstract class Element implements InspectableSimulationElement {
         for (const candidateRoute of candidateRoutes) {
             const targetElement: Element = candidateRoute.targetElement;
 
-            if (requireCapacity && !targetElement.canAccept(transaction)) {
+            if (requireCapacity && !this.canRouteAcceptImmediately(candidateRoute, transaction)) {
                 continue;
             }
 

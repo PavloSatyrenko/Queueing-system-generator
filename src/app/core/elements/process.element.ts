@@ -23,6 +23,7 @@ export class Process extends Element {
 
     public channelBusyTimeAccumulator: number = 0;
     public channelBlockedTimeAccumulator: number = 0;
+    public channelCapacityTimeAccumulator: number = 0;
 
     public constructor(name: string = "PROCESSOR", delayMean: number = 1.0, channelsCount: number = 1) {
         super(name, delayMean);
@@ -84,8 +85,32 @@ export class Process extends Element {
 
     public setChannelsCount(count: number): void {
         const rawCount: number = Number(count);
-        this.channelsCount = Number.isFinite(rawCount) ? Math.max(1, Math.floor(rawCount)) : 1;
-        this.initChannels();
+        const normalizedCount: number = Number.isFinite(rawCount) ? Math.max(1, Math.floor(rawCount)) : 1;
+
+        if (this.channelStates.length === 0) {
+            this.channelsCount = normalizedCount;
+            this.initChannels();
+            return;
+        }
+
+        this.syncStatisticsToCurrentTime();
+        this.channelsCount = normalizedCount;
+
+        const nextStates: number[] = new Array<number>(normalizedCount).fill(0);
+        const nextCompletionTimes: number[] = new Array<number>(normalizedCount).fill(Infinity);
+        const nextTransactions: (Transaction | null)[] = new Array<Transaction | null>(normalizedCount).fill(null);
+        const preservedCount: number = Math.min(this.channelStates.length, normalizedCount);
+
+        for (let channelIndex: number = 0; channelIndex < preservedCount; channelIndex++) {
+            nextStates[channelIndex] = this.channelStates[channelIndex];
+            nextCompletionTimes[channelIndex] = this.channelTnext[channelIndex];
+            nextTransactions[channelIndex] = this.channelTransactions[channelIndex];
+        }
+
+        this.channelStates = nextStates;
+        this.channelTnext = nextCompletionTimes;
+        this.channelTransactions = nextTransactions;
+        this.updateStateAndTnext();
     }
 
     public override inAct(transaction?: Transaction): void {
@@ -374,21 +399,32 @@ export class Process extends Element {
 
         this.channelBusyTimeAccumulator += this.state * delta;
         this.channelBlockedTimeAccumulator += this.blockedState * delta;
+        this.channelCapacityTimeAccumulator += this.channelsCount * delta;
         this.lastStatisticsTime += delta;
     }
 
     public getChannelUtilization(currentTime: number): number {
         this.syncStatisticsToCurrentTime(currentTime);
-        const totalChannelCapacityTime: number = this.channelsCount * currentTime;
+        const totalChannelCapacityTime: number =
+            this.channelCapacityTimeAccumulator > 0
+                ? this.channelCapacityTimeAccumulator
+                : this.channelsCount * currentTime;
 
-        return totalChannelCapacityTime > 0 ? this.channelBusyTimeAccumulator / totalChannelCapacityTime : 0;
+        return totalChannelCapacityTime > 0
+            ? Math.min(1, this.channelBusyTimeAccumulator / totalChannelCapacityTime)
+            : 0;
     }
 
     public getBlockedRatio(currentTime: number): number {
         this.syncStatisticsToCurrentTime(currentTime);
-        const totalChannelCapacityTime: number = this.channelsCount * currentTime;
+        const totalChannelCapacityTime: number =
+            this.channelCapacityTimeAccumulator > 0
+                ? this.channelCapacityTimeAccumulator
+                : this.channelsCount * currentTime;
 
-        return totalChannelCapacityTime > 0 ? this.channelBlockedTimeAccumulator / totalChannelCapacityTime : 0;
+        return totalChannelCapacityTime > 0
+            ? Math.min(1, this.channelBlockedTimeAccumulator / totalChannelCapacityTime)
+            : 0;
     }
 
     public getFailureProbability(): number {
@@ -399,6 +435,7 @@ export class Process extends Element {
         super.reset();
         this.channelBusyTimeAccumulator = 0;
         this.channelBlockedTimeAccumulator = 0;
+        this.channelCapacityTimeAccumulator = 0;
         this.initChannels();
     }
 

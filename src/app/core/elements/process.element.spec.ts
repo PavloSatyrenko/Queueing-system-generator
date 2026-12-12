@@ -64,4 +64,27 @@ describe("Process Element", (): void => {
         expect(upstreamServer.quantity).toBe(1);
         expect(upstreamServer.getBlockedRatio(2.0)).toBeCloseTo(0.5, 4);
     });
+
+    it("should preserve active channels and time-weighted utilization when resizing channels mid-run", (): void => {
+        const serverElement: Process = new Process("DynamicServer", 4.0, 2);
+        serverElement.distribution = "const";
+
+        const activeTransaction: Transaction = new Transaction(0, "InFlight");
+        serverElement.inAct(activeTransaction);
+
+        expect(serverElement.state).toBe(1);
+
+        serverElement.tcurr = 2.0;
+        serverElement.setChannelsCount(3);
+
+        expect(serverElement.channelsCount).toBe(3);
+        expect(serverElement.state).toBe(1);
+        expect(serverElement.channelTransactions[0]).toBe(activeTransaction);
+        expect(serverElement.tnext).toBe(4.0);
+
+        serverElement.tcurr = 4.0;
+        const utilization: number = serverElement.getChannelUtilization(4.0);
+
+        expect(utilization).toBeCloseTo(4.0 / (2 * 2.0 + 3 * 2.0), 5);
+    });
 });

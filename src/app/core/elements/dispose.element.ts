@@ -17,27 +17,26 @@ export class Dispose extends Element {
     }
 
     public override inAct(transaction?: Transaction): void {
-        this.totalArrivals++;
-        this.quantity++;
+        this.totalArrivals += 1;
+        this.quantity += 1;
 
-        if (transaction) {
-            transaction.recordEntry(this.id, this.name, this.tcurr);
-            transaction.recordDeparture(this.id, this.tcurr);
+        const arrivingTransaction: Transaction = transaction ?? new Transaction(this.tcurr, "Job");
+        arrivingTransaction.recordEntry(this.id, this.name, this.tcurr);
+        arrivingTransaction.recordDeparture(this.id, this.tcurr);
 
-            const lifetime: number = transaction.getTotalLifetime(this.tcurr);
-            this.totalLifetimeSum += lifetime;
-            this.totalLifetimeSquaredSum += lifetime * lifetime;
-            this.minLifetime = Math.min(this.minLifetime, lifetime);
-            this.maxLifetime = Math.max(this.maxLifetime, lifetime);
+        const lifetime: number = arrivingTransaction.getTotalLifetime(this.tcurr);
+        this.totalLifetimeSum += lifetime;
+        this.totalLifetimeSquaredSum += lifetime * lifetime;
+        this.minLifetime = Math.min(this.minLifetime, lifetime);
+        this.maxLifetime = Math.max(this.maxLifetime, lifetime);
 
-            const typeId: number = transaction.typeId || transaction.initialTypeId || 1;
-            this.lifetimeSumByType[typeId] = (this.lifetimeSumByType[typeId] || 0) + lifetime;
-            this.countByType[typeId] = (this.countByType[typeId] || 0) + 1;
-        }
+        const typeId: number = arrivingTransaction.typeId || arrivingTransaction.initialTypeId || 1;
+        this.lifetimeSumByType[typeId] = (this.lifetimeSumByType[typeId] || 0) + lifetime;
+        this.countByType[typeId] = (this.countByType[typeId] || 0) + 1;
 
         this.emitEvent({
             sourceElement: this,
-            transaction,
+            transaction: arrivingTransaction,
             eventType: "COMPLETE_SERVICE",
             time: this.tcurr,
         });

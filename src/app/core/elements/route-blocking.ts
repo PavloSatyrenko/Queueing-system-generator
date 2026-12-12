@@ -234,7 +234,11 @@ class BlockingExpressionParser {
             this.consumeToken();
             const parsedNumber: number = Number(nextToken.value);
 
-            return Number.isNaN(parsedNumber) ? 0 : parsedNumber;
+            if (!Number.isFinite(parsedNumber)) {
+                throw new Error(`Invalid numeric literal "${nextToken.value}"`);
+            }
+
+            return parsedNumber;
         }
 
         if (nextToken.type === "LPAREN") {
@@ -697,14 +701,23 @@ export class RouteBlockingEvaluator {
 
             if ((currentChar >= "0" && currentChar <= "9") || currentChar === ".") {
                 let numberBuffer: string = "";
+                let decimalPointsCount: number = 0;
 
                 while (
                     cursorIndex < expressionText.length &&
                     ((expressionText[cursorIndex] >= "0" && expressionText[cursorIndex] <= "9") ||
                         expressionText[cursorIndex] === ".")
                 ) {
+                    if (expressionText[cursorIndex] === ".") {
+                        decimalPointsCount += 1;
+                    }
+
                     numberBuffer += expressionText[cursorIndex];
                     cursorIndex += 1;
+                }
+
+                if (decimalPointsCount > 1 || numberBuffer === ".") {
+                    throw new Error(`Invalid numeric literal "${numberBuffer}"`);
                 }
 
                 tokens.push({ type: "NUMBER", value: numberBuffer });

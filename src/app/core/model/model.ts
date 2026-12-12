@@ -138,6 +138,21 @@ export class Model {
         this.recordSample();
     }
 
+    private shouldResolveUnblockingCascade(): boolean {
+        if (this.hasPotentialBlocking) {
+            return true;
+        }
+
+        for (const element of this.elements) {
+            if (element.blockedState > 0 || element.hasExplicitRouteBlocking() || element.allRoutesBlockedPolicy === "BLOCK") {
+                this.hasPotentialBlocking = true;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private resolveUnblockingCascade(): void {
         let didUnblockAnyElement: boolean = true;
         let cascadeIterationCount: number = 0;
@@ -216,7 +231,7 @@ export class Model {
             activeElement.outAct();
         }
 
-        if (this.hasPotentialBlocking) {
+        if (this.shouldResolveUnblockingCascade()) {
             this.resolveUnblockingCascade();
         }
 
@@ -282,7 +297,7 @@ export class Model {
             this.eventCalendar.syncElement(activeElement);
         }
 
-        if (this.hasPotentialBlocking) {
+        if (this.shouldResolveUnblockingCascade()) {
             this.resolveUnblockingCascade();
         }
 
