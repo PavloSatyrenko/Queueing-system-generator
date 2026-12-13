@@ -3,6 +3,7 @@ import { TestBed, ComponentFixture } from "@angular/core/testing";
 import { ResultsModalComponent, VerificationRow } from "./results-modal.component";
 import { SimulationControllerService } from "../../services/simulation-controller.service";
 import { CanvasStateService } from "../../services/canvas-state.service";
+import { VisualNode } from "../../cad-canvas/visual-elements/visual-node";
 
 describe("ResultsModalComponent", (): void => {
     let fixture: ComponentFixture<ResultsModalComponent>;
@@ -66,5 +67,12 @@ describe("ResultsModalComponent", (): void => {
         controllerService.openReportModal();
         component.onClose();
         expect(controllerService.isReportModalOpen()).toBe(false);
+
+        canvasStateService.clearAll();
+        const customNode: VisualNode = canvasStateService.addNodeAt("Process", 100, 100);
+        customNode.name = "SMO 10";
+        controllerService.openReportModal();
+
+        expect(component.hasVerificationMatches()).toBe(false);
     });
 });

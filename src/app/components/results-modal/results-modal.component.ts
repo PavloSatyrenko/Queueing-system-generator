@@ -107,8 +107,11 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
     }
 
     public hasVerificationMatches(): boolean {
-        return this.getVerificationData().some(
-            (verificationRow: VerificationRow) => Boolean(verificationRow.simulated)
+        const verificationRows: VerificationRow[] = this.getVerificationData();
+
+        return (
+            verificationRows.length > 0 &&
+            verificationRows.every((verificationRow: VerificationRow): boolean => Boolean(verificationRow.simulated))
         );
     }
 
@@ -122,27 +125,18 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
         const verificationRows: VerificationRow[] = [];
 
         for (const [benchmarkKey, analyticalRef] of Object.entries(this.analyticalResults)) {
-            const matchedSimulatedElement: ElementStatRecord | undefined =
-                report.elements.find(
-                    (elementRecord: ElementStatRecord) =>
-                        elementRecord.name.trim().toLowerCase() === benchmarkKey.trim().toLowerCase()
-                ) ||
-                report.elements.find((elementRecord: ElementStatRecord) =>
-                    elementRecord.name.toLowerCase().includes(benchmarkKey.toLowerCase())
-                );
+            const matchedSimulatedElement: ElementStatRecord | undefined = report.elements.find(
+                (elementRecord: ElementStatRecord): boolean =>
+                    elementRecord.type === "Process" &&
+                    elementRecord.name.trim().toLowerCase() === benchmarkKey.trim().toLowerCase()
+            );
 
             const queueBenchmarkKey: string = benchmarkKey.replace(/^SMO/i, "Queue");
-            const matchedQueueElement: ElementStatRecord | undefined =
-                report.elements.find(
-                    (elementRecord: ElementStatRecord) =>
-                        elementRecord.type === "Queue" &&
-                        elementRecord.name.trim().toLowerCase() === queueBenchmarkKey.trim().toLowerCase()
-                ) ||
-                report.elements.find(
-                    (elementRecord: ElementStatRecord) =>
-                        elementRecord.type === "Queue" &&
-                        elementRecord.name.toLowerCase().includes(queueBenchmarkKey.toLowerCase())
-                );
+            const matchedQueueElement: ElementStatRecord | undefined = report.elements.find(
+                (elementRecord: ElementStatRecord): boolean =>
+                    elementRecord.type === "Queue" &&
+                    elementRecord.name.trim().toLowerCase() === queueBenchmarkKey.trim().toLowerCase()
+            );
 
             let queueErrorPercentage: number = 0;
             let utilizationErrorPercentage: number = 0;
