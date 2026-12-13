@@ -37,6 +37,9 @@
                         <span class="stat-label">Подій:</span>
                         <span class="stat-value">{{ simService.totalEvents() }}</span>
                     </div>
+                    @if (simService.parametersModifiedDuringRun()) {
+                        <div class="hud-modified-badge">Параметри змінено під час прогону</div>
+                    }
                 </div>
             </div>
         </div>

@@ -272,11 +272,17 @@ export class InspectorComponent {
             this.syncEdgeToDomainRoute(currentEdge);
         }
 
+        if (!this.simService.isRunning() && this.simService.tcurr() === 0) {
+            this.simService.compileModel();
+        } else {
+            this.simService.markParametersModifiedDuringRun();
+        }
+
         this.canvasState.notifyTopologyDataChanged();
         this.canvasState.canvasManager.requestRender();
     }
 
-    public onParamChange(): void {
+    public onParamChange(isCosmeticOnly: boolean = false): void {
         const currentNode: VisualNode | null = this.selectedNode();
 
         if (!currentNode) {
@@ -408,6 +414,12 @@ export class InspectorComponent {
                     ).map((entry: EntityTypeConfig) => ({ ...entry }));
                 }
             }
+        }
+
+        if (!this.simService.isRunning() && this.simService.tcurr() === 0) {
+            this.simService.compileModel();
+        } else if (!isCosmeticOnly) {
+            this.simService.markParametersModifiedDuringRun();
         }
 
         this.canvasState.notifyTopologyDataChanged();
@@ -553,6 +565,12 @@ export class InspectorComponent {
 
         if (targetEdge) {
             this.syncEdgeToDomainRoute(targetEdge);
+        }
+
+        if (!this.simService.isRunning() && this.simService.tcurr() === 0) {
+            this.simService.compileModel();
+        } else {
+            this.simService.markParametersModifiedDuringRun();
         }
 
         this.canvasState.notifyTopologyDataChanged();

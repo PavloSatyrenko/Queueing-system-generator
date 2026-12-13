@@ -45,6 +45,9 @@ export interface SimulationReport {
     elements: ElementStatRecord[];
     overallThroughput: number;
     historySamples: TimeSamplePoint[];
+    parametersModifiedDuringRun?: boolean;
+    parameterModificationsCount?: number;
+    lastParameterModificationTime?: number;
 }
 
 export interface EventStepRecord {

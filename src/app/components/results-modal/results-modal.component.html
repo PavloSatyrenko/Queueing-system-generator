@@ -84,6 +84,17 @@
                         </div>
                     }
                 </div>
+
+                @if (report.parametersModifiedDuringRun) {
+                    <div class="alert-warn">
+                        <strong>
+                            Параметри моделі змінювалися під час прогону ({{ report.parameterModificationsCount ?? 1 }}):
+                        </strong>
+                        остання зміна при t = {{ (report.lastParameterModificationTime ?? 0).toFixed(2) }} од. часу.
+                        Статистика відображає нестаціонарний режим і може не відповідати аналітичним оцінкам для
+                        початкової конфігурації — для чистого експерименту скиньте модель і повторіть прогін.
+                    </div>
+                }
             }
 
             <div class="tab-nav">

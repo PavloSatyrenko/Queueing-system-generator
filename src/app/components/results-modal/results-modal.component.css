@@ -171,6 +171,20 @@
     color: #6ea4de;
 }
 
+.alert-warn {
+    padding: 9px 21px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #e2d3b3;
+    background-color: rgb(191, 139, 59, 0.14);
+    border-bottom: 1px solid #bf8b3b;
+    border-left: 3px solid #d6a656;
+}
+
+.alert-warn strong {
+    color: #e5c07b;
+}
+
 .verification-view,
 .elements-view {
     width: 100%;

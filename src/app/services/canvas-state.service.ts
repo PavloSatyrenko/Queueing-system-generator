@@ -21,6 +21,7 @@ export class CanvasStateService implements OnDestroy {
     public connectionWarning: WritableSignal<string> = signal<string>("");
 
     private warningTimeoutId: ReturnType<typeof setTimeout> | null = null;
+    private readonly structureChangeListeners: (() => void)[] = [];
 
     public constructor() {
         this.canvasManager.setCallbacks({
@@ -33,6 +34,9 @@ export class CanvasStateService implements OnDestroy {
                 this.edgesCount.set(this.canvasManager.edges.length);
                 this.notifyTopologyDataChanged();
             },
+            onStructureChanged: (): void => {
+                this.notifyStructureChanged();
+            },
             onConnectionRejected: (reasonMessage: string): void => {
                 this.showConnectionWarning(reasonMessage);
             },
@@ -40,6 +44,16 @@ export class CanvasStateService implements OnDestroy {
                 this.zoom.set(updatedZoom);
             },
         });
+    }
+
+    public registerStructureChangeListener(listener: () => void): void {
+        this.structureChangeListeners.push(listener);
+    }
+
+    private notifyStructureChanged(): void {
+        for (const listener of this.structureChangeListeners) {
+            listener();
+        }
     }
 
     public ngOnDestroy(): void {

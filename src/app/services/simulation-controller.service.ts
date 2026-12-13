@@ -53,6 +53,10 @@ export class SimulationControllerService implements OnDestroy {
     public isReportModalOpen: WritableSignal<boolean> = signal<boolean>(false);
     public actionLogEntries: WritableSignal<SimulationActionLogEntry[]> = signal<SimulationActionLogEntry[]>([]);
     public isActionLogModalOpen: WritableSignal<boolean> = signal<boolean>(false);
+    public parametersModifiedDuringRun: WritableSignal<boolean> = signal<boolean>(false);
+
+    private parameterModificationsCount: number = 0;
+    private lastParameterModificationTime: number | undefined = undefined;
 
     public schedulingAlgorithm: WritableSignal<"LINEAR_SCAN" | "EVENT_CALENDAR"> = signal<
         "LINEAR_SCAN" | "EVENT_CALENDAR"
@@ -71,10 +75,24 @@ export class SimulationControllerService implements OnDestroy {
     public constructor() {
         this.loadCustomSchemasFromStorage();
 
+        this.canvasState.registerStructureChangeListener((): void => {
+            this.handleTopologyStructureChanged();
+        });
+
         this.initBenchmarkTimerId = setTimeout((): void => {
             this.initBenchmarkTimerId = null;
             this.loadBenchmark();
         }, 100);
+    }
+
+    private handleTopologyStructureChanged(): void {
+        if (this.isRunning() || this.tcurr() > 0) {
+            this.reset();
+            this.lastEventDescription.set("Топологію змінено — симуляцію скинуто в початковий стан");
+            return;
+        }
+
+        this.compileModel();
     }
 
     public ngOnDestroy(): void {
@@ -120,9 +138,42 @@ export class SimulationControllerService implements OnDestroy {
         }
     }
 
+    public markParametersModifiedDuringRun(): void {
+        if (!this.isRunning()) {
+            return;
+        }
+
+        this.parameterModificationsCount += 1;
+        this.lastParameterModificationTime = this.model.tcurr;
+        this.parametersModifiedDuringRun.set(true);
+    }
+
+    private resetMidRunModificationTracking(): void {
+        this.parameterModificationsCount = 0;
+        this.lastParameterModificationTime = undefined;
+        this.parametersModifiedDuringRun.set(false);
+    }
+
+    private buildSimulationReport(durationRequested: number, executionTimeMs: number): SimulationReport {
+        const baseReport: SimulationReport = this.model.generateReport(durationRequested, executionTimeMs);
+
+        if (!this.parametersModifiedDuringRun()) {
+            return baseReport;
+        }
+
+        return {
+            ...baseReport,
+            parametersModifiedDuringRun: true,
+            parameterModificationsCount: this.parameterModificationsCount,
+            lastParameterModificationTime: this.lastParameterModificationTime,
+        };
+    }
+
     public compileModel(): boolean {
         const visualNodes: VisualNode[] = this.canvasState.canvasManager.nodes;
         const visualEdges: VisualEdge[] = this.canvasState.canvasManager.edges;
+
+        this.resetMidRunModificationTracking();
 
         if (visualNodes.length === 0) {
             this.model = new Model([]);
@@ -266,7 +317,7 @@ export class SimulationControllerService implements OnDestroy {
             this.model.recordFinalSample();
 
             const elapsedMs: number = performance.now() - startWallClockMs;
-            const report: SimulationReport = this.model.generateReport(targetDuration, elapsedMs);
+            const report: SimulationReport = this.buildSimulationReport(targetDuration, elapsedMs);
 
             this.mode.set("ANIMATED");
             this.tcurr.set(this.model.tcurr);
@@ -291,7 +342,15 @@ export class SimulationControllerService implements OnDestroy {
             this.clearActionLog();
 
             const sampleInterval: number = Math.max(1, Math.round(targetDuration / 100));
-            const report: SimulationReport = this.model.simulate(targetDuration, sampleInterval);
+            const rawReport: SimulationReport = this.model.simulate(targetDuration, sampleInterval);
+            const report: SimulationReport = this.parametersModifiedDuringRun()
+                ? {
+                      ...rawReport,
+                      parametersModifiedDuringRun: true,
+                      parameterModificationsCount: this.parameterModificationsCount,
+                      lastParameterModificationTime: this.lastParameterModificationTime,
+                  }
+                : rawReport;
 
             this.mode.set("ANIMATED");
             this.tcurr.set(this.model.tcurr);
@@ -360,7 +419,7 @@ export class SimulationControllerService implements OnDestroy {
         this.model.recordFinalSample();
 
         const targetDuration: number = this.getSafeDuration();
-        const report: SimulationReport = this.model.generateReport(targetDuration, 0);
+        const report: SimulationReport = this.buildSimulationReport(targetDuration, 0);
 
         this.tcurr.set(this.model.tcurr);
         this.totalEvents.set(this.model.totalEventsCount);
@@ -388,6 +447,10 @@ export class SimulationControllerService implements OnDestroy {
     }
 
     public step(): void {
+        if (this.isRunning() && !this.isPaused()) {
+            return;
+        }
+
         if (!this.isRunning()) {
             const isCompiled: boolean = this.compileModel();
 
@@ -698,7 +761,7 @@ export class SimulationControllerService implements OnDestroy {
                 previousReport.totalEventsProcessed === this.model.totalEventsCount
                     ? previousReport.wallClockExecutionTimeMs
                     : 0;
-            const generatedReport: SimulationReport = this.model.generateReport(
+            const generatedReport: SimulationReport = this.buildSimulationReport(
                 this.getSafeDuration(),
                 preservedExecutionTimeMs,
             );
