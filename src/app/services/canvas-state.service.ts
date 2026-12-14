@@ -153,10 +153,10 @@ export class CanvasStateService implements OnDestroy {
             return;
         }
 
-        if (currentSelection.type === "node") {
-            const selectedNodesCount: number = this.canvasManager.nodes.filter(
-                (visualNode: VisualNode) => visualNode.isSelected,
-            ).length;
+        if (currentSelection.type === "nodes") {
+            this.canvasManager.removeSelectedNodes();
+        } else if (currentSelection.type === "node") {
+            const selectedNodesCount: number = this.canvasManager.getSelectedNodes().length;
 
             if (selectedNodesCount > 1) {
                 this.canvasManager.removeSelectedNodes();

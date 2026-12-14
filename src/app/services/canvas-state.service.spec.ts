@@ -52,10 +52,20 @@ describe("CanvasStateService", (): void => {
         expect(service.connectionWarning()).toBe("");
     });
 
-    it("should delete the currently selected node", (): void => {
-        const disposeNode: VisualNode = service.addNodeAt("Dispose", 300, 100);
+    it("should delete single and multiple selected nodes", (): void => {
+        const firstNode: VisualNode = service.addNodeAt("Create", 100, 100);
+        const secondNode: VisualNode = service.addNodeAt("Queue", 300, 100);
+        const thirdNode: VisualNode = service.addNodeAt("Dispose", 500, 100);
 
-        service.canvasManager.selectNode(disposeNode);
+        service.canvasManager.selectNodes([firstNode, secondNode]);
+        expect(service.selectedTarget()?.type).toBe("nodes");
+
+        service.deleteSelected();
+
+        expect(service.nodesCount()).toBe(1);
+        expect(service.canvasManager.nodes[0].id).toBe(thirdNode.id);
+
+        service.canvasManager.selectNode(thirdNode);
         service.deleteSelected();
 
         expect(service.nodesCount()).toBe(0);

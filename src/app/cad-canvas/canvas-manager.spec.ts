@@ -137,4 +137,41 @@ describe("CanvasManager", (): void => {
 
         canvasManager.destroy();
     });
+
+    it("should support multi-node selection, group movement, and batch deletion", (): void => {
+        const canvasManager: CanvasManager = new CanvasManager();
+        const firstNode: VisualNode = new VisualNode("n1", 1, "Create", "Source", 50, 100);
+        const secondNode: VisualNode = new VisualNode("n2", 2, "Queue", "Queue 1", 250, 100);
+        const thirdNode: VisualNode = new VisualNode("n3", 3, "Dispose", "Exit", 450, 100);
+        const connectingEdge: VisualEdge = new VisualEdge("e1", "n1", "n2");
+
+        canvasManager.setTopology([firstNode, secondNode, thirdNode], [connectingEdge]);
+
+        canvasManager.selectNode(firstNode);
+        canvasManager.toggleNodeSelection(secondNode);
+
+        expect(canvasManager.selectedTarget?.type).toBe("nodes");
+        expect(canvasManager.getSelectedNodes().length).toBe(2);
+
+        const didMove: boolean = canvasManager.moveSelectedNodesBy(40, -25);
+
+        expect(didMove).toBe(true);
+        expect(firstNode.x).toBe(90);
+        expect(firstNode.y).toBe(75);
+        expect(secondNode.x).toBe(290);
+        expect(secondNode.y).toBe(75);
+        expect(thirdNode.x).toBe(450);
+        expect(thirdNode.y).toBe(100);
+
+        const didRemove: boolean = canvasManager.removeSelectedNodes();
+
+        expect(didRemove).toBe(true);
+        expect(canvasManager.nodes.length).toBe(1);
+        expect(canvasManager.nodes[0].id).toBe("n3");
+        expect(canvasManager.edges.length).toBe(0);
+        expect(canvasManager.selectedTarget).toBeNull();
+
+        canvasManager.selectAllNodes();
+        expect(canvasManager.selectedTarget?.type).toBe("node");
+    });
 });

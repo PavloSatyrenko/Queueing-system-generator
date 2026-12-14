@@ -7,7 +7,11 @@ import { CANVAS_THEME } from "./visual-elements/canvas-theme";
 import { RouteConnection } from "../core/elements/element.base";
 import { QueueElement } from "../core/elements/queue.element";
 
-export type SelectionTarget = { type: "node"; node: VisualNode } | { type: "edge"; edge: VisualEdge } | null;
+export type SelectionTarget =
+    | { type: "node"; node: VisualNode }
+    | { type: "nodes"; nodes: VisualNode[] }
+    | { type: "edge"; edge: VisualEdge }
+    | null;
 
 export interface CanvasManagerCallbacks {
     onSelectionChanged?: (target: SelectionTarget) => void;
@@ -45,9 +49,17 @@ export class CanvasManager {
     private panStartScreen: Point = { x: 0, y: 0 };
     private panStartOffset: Point = { x: 0, y: 0 };
 
-    private isDraggingNode: boolean = false;
-    private draggedNode: VisualNode | null = null;
-    private dragOffset: Point = { x: 0, y: 0 };
+    private isDraggingNodes: boolean = false;
+    private dragAnchorWorldPoint: Point = { x: 0, y: 0 };
+    private draggedNodeStartPositions: Map<string, Point> = new Map<string, Point>();
+    private hasMovedDraggedNodes: boolean = false;
+    private pendingSingleSelectNode: VisualNode | null = null;
+
+    private isSelectingBox: boolean = false;
+    private isAdditiveBoxSelection: boolean = false;
+    private selectionBoxStartWorld: Point = { x: 0, y: 0 };
+    private selectionBoxCurrentWorld: Point = { x: 0, y: 0 };
+    private selectionBoxBaseNodeIds: Set<string> = new Set<string>();
 
     private isDraftingEdge: boolean = false;
     private draftSourcePort: VisualPort | null = null;
@@ -130,6 +142,12 @@ export class CanvasManager {
         this.hoveredNode = null;
         this.hoveredEdge = null;
         this.hoveredPort = null;
+        this.isDraggingNodes = false;
+        this.draggedNodeStartPositions.clear();
+        this.hasMovedDraggedNodes = false;
+        this.pendingSingleSelectNode = null;
+        this.isSelectingBox = false;
+        this.selectionBoxBaseNodeIds.clear();
         this.clearSelection();
         this.markRoutingDirty();
         this.requestRender();
@@ -189,9 +207,16 @@ export class CanvasManager {
             this.hoveredPort = null;
         }
 
-        if (this.draggedNode && this.draggedNode.id === nodeId) {
-            this.draggedNode = null;
-            this.isDraggingNode = false;
+        if (this.draggedNodeStartPositions.has(nodeId)) {
+            this.draggedNodeStartPositions.delete(nodeId);
+
+            if (this.draggedNodeStartPositions.size === 0) {
+                this.isDraggingNodes = false;
+            }
+        }
+
+        if (this.pendingSingleSelectNode && this.pendingSingleSelectNode.id === nodeId) {
+            this.pendingSingleSelectNode = null;
         }
 
         if (
@@ -203,6 +228,8 @@ export class CanvasManager {
 
         if (this.selectedTarget?.type === "node" && this.selectedTarget.node.id === nodeId) {
             this.clearSelection();
+        } else if (this.selectedTarget?.type === "nodes") {
+            this.syncSelectionTargetFromVisuals();
         } else if (
             this.selectedTarget?.type === "edge" &&
             (this.selectedTarget.edge.sourceNodeId === nodeId || this.selectedTarget.edge.targetNodeId === nodeId)
@@ -242,8 +269,12 @@ export class CanvasManager {
         this.hoveredNode = null;
         this.hoveredEdge = null;
         this.hoveredPort = null;
-        this.draggedNode = null;
-        this.isDraggingNode = false;
+        this.isDraggingNodes = false;
+        this.draggedNodeStartPositions.clear();
+        this.hasMovedDraggedNodes = false;
+        this.pendingSingleSelectNode = null;
+        this.isSelectingBox = false;
+        this.selectionBoxBaseNodeIds.clear();
         this.clearSelection();
         this.markRoutingDirty();
         this.callbacks.onTopologyChanged?.();
@@ -599,6 +630,10 @@ export class CanvasManager {
             activeParticle.render(this.ctx);
         }
 
+        if (this.isSelectingBox) {
+            this.renderSelectionBox();
+        }
+
         this.ctx.restore();
     }
 
@@ -700,6 +735,28 @@ export class CanvasManager {
         this.ctx.restore();
     }
 
+    private renderSelectionBox(): void {
+        const rectLeft: number = Math.min(this.selectionBoxStartWorld.x, this.selectionBoxCurrentWorld.x);
+        const rectTop: number = Math.min(this.selectionBoxStartWorld.y, this.selectionBoxCurrentWorld.y);
+        const rectWidth: number = Math.abs(this.selectionBoxCurrentWorld.x - this.selectionBoxStartWorld.x);
+        const rectHeight: number = Math.abs(this.selectionBoxCurrentWorld.y - this.selectionBoxStartWorld.y);
+
+        if (rectWidth < 2 && rectHeight < 2) {
+            return;
+        }
+
+        const scaledZoom: number = Math.max(0.2, this.zoom);
+
+        this.ctx.save();
+        this.ctx.fillStyle = "rgba(78, 136, 199, 0.14)";
+        this.ctx.strokeStyle = CANVAS_THEME.node.borderSelected;
+        this.ctx.lineWidth = 1.2 / scaledZoom;
+        this.ctx.setLineDash([5 / scaledZoom, 3 / scaledZoom]);
+        this.ctx.fillRect(rectLeft, rectTop, rectWidth, rectHeight);
+        this.ctx.strokeRect(rectLeft, rectTop, rectWidth, rectHeight);
+        this.ctx.restore();
+    }
+
     private renderPortHighlights(): void {
         const activePort: VisualPort | null = this.candidateTargetPort || this.hoveredPort;
 
@@ -767,14 +824,27 @@ export class CanvasManager {
             }
         }
 
+        const isMultiSelectModifierPressed: boolean = mouseEvent.shiftKey || mouseEvent.ctrlKey || mouseEvent.metaKey;
+
         for (let nodeIndex: number = this.nodes.length - 1; nodeIndex >= 0; nodeIndex--) {
             const candidateNode: VisualNode = this.nodes[nodeIndex];
 
             if (candidateNode.containsPoint(worldPoint)) {
-                this.selectNode(candidateNode);
-                this.isDraggingNode = true;
-                this.draggedNode = candidateNode;
-                this.dragOffset = { x: worldPoint.x - candidateNode.x, y: worldPoint.y - candidateNode.y };
+                if (isMultiSelectModifierPressed) {
+                    this.toggleNodeSelection(candidateNode);
+                    return;
+                }
+
+                const selectedNodesBeforeClick: VisualNode[] = this.getSelectedNodes();
+
+                if (candidateNode.isSelected && selectedNodesBeforeClick.length > 1) {
+                    this.pendingSingleSelectNode = candidateNode;
+                } else {
+                    this.pendingSingleSelectNode = null;
+                    this.selectNode(candidateNode);
+                }
+
+                this.beginDraggingSelectedNodes(worldPoint);
                 return;
             }
         }
@@ -790,11 +860,54 @@ export class CanvasManager {
             }
         }
 
-        this.clearSelection();
-        this.isPanning = true;
-        this.panStartScreen = screenPoint;
-        this.panStartOffset = { x: this.panX, y: this.panY };
-        this.canvas.style.cursor = "grabbing";
+        this.isSelectingBox = true;
+        this.isAdditiveBoxSelection = isMultiSelectModifierPressed;
+        this.selectionBoxStartWorld = worldPoint;
+        this.selectionBoxCurrentWorld = worldPoint;
+        this.selectionBoxBaseNodeIds.clear();
+
+        if (this.isAdditiveBoxSelection) {
+            for (const visualEdge of this.edges) {
+                visualEdge.isSelected = false;
+            }
+
+            for (const selectedNode of this.getSelectedNodes()) {
+                this.selectionBoxBaseNodeIds.add(selectedNode.id);
+            }
+        } else {
+            this.clearSelection();
+        }
+    }
+
+    private beginDraggingSelectedNodes(anchorWorldPoint: Point): void {
+        this.isDraggingNodes = true;
+        this.dragAnchorWorldPoint = anchorWorldPoint;
+        this.hasMovedDraggedNodes = false;
+        this.draggedNodeStartPositions.clear();
+
+        for (const selectedNode of this.getSelectedNodes()) {
+            this.draggedNodeStartPositions.set(selectedNode.id, {
+                x: selectedNode.x,
+                y: selectedNode.y,
+            });
+        }
+    }
+
+    private updateBoxSelectionPreview(): void {
+        const boxLeft: number = Math.min(this.selectionBoxStartWorld.x, this.selectionBoxCurrentWorld.x);
+        const boxRight: number = Math.max(this.selectionBoxStartWorld.x, this.selectionBoxCurrentWorld.x);
+        const boxTop: number = Math.min(this.selectionBoxStartWorld.y, this.selectionBoxCurrentWorld.y);
+        const boxBottom: number = Math.max(this.selectionBoxStartWorld.y, this.selectionBoxCurrentWorld.y);
+
+        for (const visualNode of this.nodes) {
+            const intersectsBox: boolean =
+                visualNode.x + visualNode.width >= boxLeft &&
+                visualNode.x <= boxRight &&
+                visualNode.y + visualNode.height >= boxTop &&
+                visualNode.y <= boxBottom;
+
+            visualNode.isSelected = intersectsBox || this.selectionBoxBaseNodeIds.has(visualNode.id);
+        }
     }
 
     private onMouseMove(mouseEvent: MouseEvent): void {
@@ -809,9 +922,29 @@ export class CanvasManager {
             return;
         }
 
-        if (this.isDraggingNode && this.draggedNode) {
-            this.draggedNode.x = worldPoint.x - this.dragOffset.x;
-            this.draggedNode.y = worldPoint.y - this.dragOffset.y;
+        if (this.isSelectingBox) {
+            this.selectionBoxCurrentWorld = worldPoint;
+            this.updateBoxSelectionPreview();
+            return;
+        }
+
+        if (this.isDraggingNodes && this.draggedNodeStartPositions.size > 0) {
+            const deltaX: number = worldPoint.x - this.dragAnchorWorldPoint.x;
+            const deltaY: number = worldPoint.y - this.dragAnchorWorldPoint.y;
+
+            if (Math.hypot(deltaX, deltaY) > 1) {
+                this.hasMovedDraggedNodes = true;
+            }
+
+            for (const [draggedNodeId, startPosition] of this.draggedNodeStartPositions.entries()) {
+                const targetNode: VisualNode | undefined = this.nodesMap.get(draggedNodeId);
+
+                if (targetNode) {
+                    targetNode.x = startPosition.x + deltaX;
+                    targetNode.y = startPosition.y + deltaY;
+                }
+            }
+
             this.markRoutingDirty();
             return;
         }
@@ -854,10 +987,38 @@ export class CanvasManager {
             this.canvas.style.cursor = "default";
         }
 
-        if (this.isDraggingNode) {
-            this.isDraggingNode = false;
-            this.draggedNode = null;
-            this.callbacks.onTopologyChanged?.();
+        if (this.isSelectingBox) {
+            const selectionSpan: number = Math.hypot(
+                this.selectionBoxCurrentWorld.x - this.selectionBoxStartWorld.x,
+                this.selectionBoxCurrentWorld.y - this.selectionBoxStartWorld.y,
+            );
+
+            this.isSelectingBox = false;
+
+            if (selectionSpan >= 4) {
+                this.updateBoxSelectionPreview();
+                this.syncSelectionTargetFromVisuals();
+            } else if (!this.isAdditiveBoxSelection) {
+                this.clearSelection();
+            }
+
+            this.selectionBoxBaseNodeIds.clear();
+        }
+
+        if (this.isDraggingNodes) {
+            const didMoveAnyNode: boolean = this.hasMovedDraggedNodes;
+            const collapseTargetNode: VisualNode | null = this.pendingSingleSelectNode;
+
+            this.isDraggingNodes = false;
+            this.draggedNodeStartPositions.clear();
+            this.hasMovedDraggedNodes = false;
+            this.pendingSingleSelectNode = null;
+
+            if (!didMoveAnyNode && collapseTargetNode) {
+                this.selectNode(collapseTargetNode);
+            } else if (didMoveAnyNode) {
+                this.callbacks.onTopologyChanged?.();
+            }
         }
 
         if (this.isDraftingEdge && this.draftSourcePort) {
@@ -1006,10 +1167,81 @@ export class CanvasManager {
         }
     }
 
+    public getSelectedNodes(): VisualNode[] {
+        return this.nodes.filter((visualNode: VisualNode): boolean => visualNode.isSelected);
+    }
+
     public selectNode(node: VisualNode): void {
         this.clearSelectionVisuals();
         node.isSelected = true;
         this.selectedTarget = { type: "node", node };
+        this.callbacks.onSelectionChanged?.(this.selectedTarget);
+    }
+
+    public selectNodes(targetNodes: VisualNode[]): void {
+        this.clearSelectionVisuals();
+
+        const targetIdsSet: Set<string> = new Set<string>(
+            targetNodes.map((visualNode: VisualNode): string => visualNode.id),
+        );
+
+        for (const visualNode of this.nodes) {
+            if (targetIdsSet.has(visualNode.id)) {
+                visualNode.isSelected = true;
+            }
+        }
+
+        this.syncSelectionTargetFromVisuals();
+    }
+
+    public toggleNodeSelection(node: VisualNode): void {
+        for (const visualEdge of this.edges) {
+            visualEdge.isSelected = false;
+        }
+
+        node.isSelected = !node.isSelected;
+        this.syncSelectionTargetFromVisuals();
+    }
+
+    public selectAllNodes(): void {
+        this.clearSelectionVisuals();
+
+        for (const visualNode of this.nodes) {
+            visualNode.isSelected = true;
+        }
+
+        this.syncSelectionTargetFromVisuals();
+    }
+
+    public moveSelectedNodesBy(deltaX: number, deltaY: number): boolean {
+        const selectedNodes: VisualNode[] = this.getSelectedNodes();
+
+        if (selectedNodes.length === 0) {
+            return false;
+        }
+
+        for (const selectedNode of selectedNodes) {
+            selectedNode.x += deltaX;
+            selectedNode.y += deltaY;
+        }
+
+        this.markRoutingDirty();
+        this.callbacks.onTopologyChanged?.();
+
+        return true;
+    }
+
+    private syncSelectionTargetFromVisuals(): void {
+        const selectedNodes: VisualNode[] = this.getSelectedNodes();
+
+        if (selectedNodes.length === 0) {
+            this.selectedTarget = null;
+        } else if (selectedNodes.length === 1) {
+            this.selectedTarget = { type: "node", node: selectedNodes[0] };
+        } else {
+            this.selectedTarget = { type: "nodes", nodes: selectedNodes };
+        }
+
         this.callbacks.onSelectionChanged?.(this.selectedTarget);
     }
 

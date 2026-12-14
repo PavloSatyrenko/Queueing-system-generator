@@ -72,8 +72,20 @@ export class HotkeyService {
             categoryTitle: "Редагування схеми",
             shortcutsList: [
                 {
+                    keysCombination: "ЛКМ + тягнути",
+                    descriptionText: "Виділити кілька вузлів рамкою",
+                },
+                {
+                    keysCombination: "Shift / Ctrl + Клік",
+                    descriptionText: "Додати або зняти вузол із групового виділення",
+                },
+                {
+                    keysCombination: "Ctrl+A",
+                    descriptionText: "Виділити всі вузли на схемі",
+                },
+                {
                     keysCombination: "Delete / Backspace",
-                    descriptionText: "Видалити вибраний вузол або зв'язок",
+                    descriptionText: "Видалити вибрані вузли або зв'язок",
                 },
                 {
                     keysCombination: "Escape",
@@ -239,6 +251,12 @@ export class HotkeyService {
         if (!isControlOrMetaPressed && this.isKeyMatched(keyboardEvent, "KeyM", ["m", "M"])) {
             keyboardEvent.preventDefault();
             this.simulationControllerService.openReportModal();
+            return true;
+        }
+
+        if (isControlOrMetaPressed && this.isKeyMatched(keyboardEvent, "KeyA", ["a", "A"])) {
+            keyboardEvent.preventDefault();
+            this.canvasStateService.canvasManager.selectAllNodes();
             return true;
         }
 

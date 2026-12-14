@@ -78,4 +78,16 @@ describe("HotkeyService", (): void => {
         expect(hotkeyService.handleKeyboardEvent(escapeEvent)).toBe(true);
         expect(simulationControllerService.isActionLogModalOpen()).toBe(false);
     });
+
+    it("should select all nodes on Ctrl+A shortcut", (): void => {
+        const selectAllEvent: KeyboardEvent = new KeyboardEvent("keydown", {
+            key: "a",
+            code: "KeyA",
+            ctrlKey: true,
+        });
+
+        expect(hotkeyService.handleKeyboardEvent(selectAllEvent)).toBe(true);
+        expect(canvasStateService.selectedTarget()?.type).toBe("nodes");
+        expect(canvasStateService.canvasManager.getSelectedNodes().length).toBe(canvasStateService.nodesCount());
+    });
 });
