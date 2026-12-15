@@ -126,7 +126,7 @@ export class HotkeyService {
             categoryTitle: "Довідка (Help)",
             shortcutsList: [
                 {
-                    keysCombination: "? / Shift+/",
+                    keysCombination: "/ або ?",
                     descriptionText: "Відкрити / закрити це вікно довідки гарячих клавіш",
                 },
             ],
@@ -379,10 +379,10 @@ export class HotkeyService {
             return false;
         }
 
-        const isPhysicalQuestionKey: boolean = keyboardEvent.code === "Slash" && keyboardEvent.shiftKey;
-        const isLayoutQuestionCharacter: boolean = keyboardEvent.key === "?";
+        const isPhysicalSlashKey: boolean = keyboardEvent.code === "Slash";
+        const isLayoutHelpCharacter: boolean = keyboardEvent.key === "?" || keyboardEvent.key === "/";
 
-        return isPhysicalQuestionKey || isLayoutQuestionCharacter;
+        return isPhysicalSlashKey || isLayoutHelpCharacter;
     }
 
     private isStepKey(keyboardEvent: KeyboardEvent): boolean {
@@ -393,11 +393,7 @@ export class HotkeyService {
         }
 
         if (keyboardEvent.code !== "") {
-            if (keyboardEvent.code === "Period" || keyboardEvent.code === "NumpadDecimal") {
-                return true;
-            }
-
-            return keyboardEvent.key === "." && !keyboardEvent.shiftKey;
+            return keyboardEvent.code === "Period" || keyboardEvent.code === "NumpadDecimal";
         }
 
         return keyboardEvent.key === "." || keyboardEvent.key === ">";

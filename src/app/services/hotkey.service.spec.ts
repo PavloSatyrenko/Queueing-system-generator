@@ -90,4 +90,52 @@ describe("HotkeyService", (): void => {
         expect(canvasStateService.selectedTarget()?.type).toBe("nodes");
         expect(canvasStateService.canvasManager.getSelectedNodes().length).toBe(canvasStateService.nodesCount());
     });
+
+    it("should toggle help modal instead of stepping when Slash produces a dot on Ukrainian layout", (): void => {
+        const ukrainianSlashEvent: KeyboardEvent = new KeyboardEvent("keydown", {
+            key: ".",
+            code: "Slash",
+            shiftKey: false,
+        });
+
+        expect(hotkeyService.handleKeyboardEvent(ukrainianSlashEvent)).toBe(true);
+        expect(hotkeyService.isHelpModalOpen()).toBe(true);
+        expect(simulationControllerService.totalEvents()).toBe(0);
+
+        const ukrainianSlashCloseEvent: KeyboardEvent = new KeyboardEvent("keydown", {
+            key: ".",
+            code: "Slash",
+            shiftKey: false,
+        });
+
+        expect(hotkeyService.handleKeyboardEvent(ukrainianSlashCloseEvent)).toBe(true);
+        expect(hotkeyService.isHelpModalOpen()).toBe(false);
+
+        const ukrainianPeriodEvent: KeyboardEvent = new KeyboardEvent("keydown", {
+            key: "ю",
+            code: "Period",
+            shiftKey: false,
+        });
+
+        expect(hotkeyService.handleKeyboardEvent(ukrainianPeriodEvent)).toBe(true);
+        expect(simulationControllerService.totalEvents()).toBeGreaterThan(0);
+
+        const ukrainianShiftSlashEvent: KeyboardEvent = new KeyboardEvent("keydown", {
+            key: ",",
+            code: "Slash",
+            shiftKey: true,
+        });
+
+        expect(hotkeyService.handleKeyboardEvent(ukrainianShiftSlashEvent)).toBe(true);
+        expect(hotkeyService.isHelpModalOpen()).toBe(true);
+
+        const ukrainianQuestionMarkEvent: KeyboardEvent = new KeyboardEvent("keydown", {
+            key: "?",
+            code: "Digit7",
+            shiftKey: true,
+        });
+
+        expect(hotkeyService.handleKeyboardEvent(ukrainianQuestionMarkEvent)).toBe(true);
+        expect(hotkeyService.isHelpModalOpen()).toBe(false);
+    });
 });
