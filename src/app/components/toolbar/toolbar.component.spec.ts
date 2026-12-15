@@ -39,6 +39,10 @@ describe("ToolbarComponent", (): void => {
         component.onDurationChange(450);
         expect(controllerService.duration()).toBe(450);
 
+        component.onSpeedChange(45);
+        expect(controllerService.speed()).toBe(45);
+        expect(canvasStateService.canvasManager.getParticleSpeedMultiplier()).toBeGreaterThan(5);
+
         component.onViewResults();
         expect(controllerService.isReportModalOpen()).toBe(true);
 

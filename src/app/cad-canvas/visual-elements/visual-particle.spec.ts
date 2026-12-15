@@ -52,4 +52,17 @@ describe("VisualParticle", (): void => {
         expect(mockContext.arc).toHaveBeenCalledTimes(2);
         expect(mockContext.restore).toHaveBeenCalledTimes(1);
     });
+
+    it("should scale movement speed with the provided multiplier", (): void => {
+        const routedPath: RoutedEdgePath = new RoutedEdgePath([
+            { x: 0, y: 0 },
+            { x: 200, y: 0 },
+        ]);
+        const particle: VisualParticle = new VisualParticle(routedPath, 0.1, "#4b9460", "edge-1");
+
+        particle.update(3.5);
+        expect(particle.progress).toBeCloseTo(0.35, 5);
+        expect(particle.edgeId).toBe("edge-1");
+        expect(particle.isFinished).toBe(false);
+    });
 });

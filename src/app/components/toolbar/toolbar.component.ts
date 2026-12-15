@@ -26,6 +26,10 @@ export class ToolbarComponent {
         this.simService.updateDuration(rawDuration as number | string | null | undefined);
     }
 
+    public onSpeedChange(rawSpeed: unknown): void {
+        this.simService.updateSpeed(rawSpeed as number | string | null | undefined);
+    }
+
     public onRun(): void {
         this.simService.run();
     }

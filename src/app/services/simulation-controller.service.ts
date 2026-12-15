@@ -74,6 +74,7 @@ export class SimulationControllerService implements OnDestroy {
 
     public constructor() {
         this.loadCustomSchemasFromStorage();
+        this.canvasState.canvasManager.setAnimationSpeed(this.speed());
 
         this.canvasState.registerStructureChangeListener((): void => {
             this.handleTopologyStructureChanged();
@@ -136,6 +137,22 @@ export class SimulationControllerService implements OnDestroy {
         if (Number.isFinite(numericDuration) && numericDuration >= 1) {
             this.duration.set(numericDuration);
         }
+    }
+
+    public updateSpeed(rawSpeed: number | string | null | undefined): void {
+        if (rawSpeed === null || rawSpeed === undefined || rawSpeed === "") {
+            return;
+        }
+
+        const numericSpeed: number = Number(rawSpeed);
+
+        if (!Number.isFinite(numericSpeed)) {
+            return;
+        }
+
+        const clampedSpeed: number = Math.max(1, Math.min(50, Math.round(numericSpeed)));
+        this.speed.set(clampedSpeed);
+        this.canvasState.canvasManager.setAnimationSpeed(clampedSpeed);
     }
 
     public markParametersModifiedDuringRun(): void {
@@ -242,6 +259,7 @@ export class SimulationControllerService implements OnDestroy {
             const targetVisualNodeId: string | undefined = this.elementIdToNodeIdMap.get(payload.targetElement.id);
 
             if (sourceVisualNodeId && targetVisualNodeId) {
+                this.canvasState.canvasManager.setAnimationSpeed(this.speed());
                 this.canvasState.canvasManager.spawnParticle(sourceVisualNodeId, targetVisualNodeId);
             }
         }
@@ -376,6 +394,7 @@ export class SimulationControllerService implements OnDestroy {
         }
 
         const currentSpeed: number = this.speed();
+        this.canvasState.canvasManager.setAnimationSpeed(currentSpeed);
         const tickIntervalMs: number = Math.max(10, Math.round(120 / currentSpeed));
         const stepsPerTick: number = currentSpeed > 20 ? Math.round(currentSpeed / 10) : 1;
         const targetDuration: number = this.getSafeDuration();
@@ -737,7 +756,7 @@ export class SimulationControllerService implements OnDestroy {
         this.canvasState.canvasManager.fitToScreen();
 
         if (presetId === "lecture5") {
-            this.duration.set(10000);
+            this.duration.set(100000);
         } else if (presetId === "bank-drive-through") {
             this.duration.set(500);
         } else {

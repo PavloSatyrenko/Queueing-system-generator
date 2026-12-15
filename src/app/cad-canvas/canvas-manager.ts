@@ -30,6 +30,10 @@ interface DirectionalConnectionEndpoints {
 }
 
 export class CanvasManager {
+    private static readonly REFERENCE_FRAME_DURATION_MS: number = 1000 / 60;
+    private static readonly MAX_FRAME_SCALE: number = 2.5;
+    private static readonly MAX_ACTIVE_PARTICLES: number = 120;
+    private static readonly MIN_PARTICLE_EDGE_SPACING: number = 0.16;
     private static edgeSequence: number = 0;
 
     private canvas!: HTMLCanvasElement;
@@ -72,6 +76,8 @@ export class CanvasManager {
     public hoveredPort: VisualPort | null = null;
 
     private animationFrameId: number | null = null;
+    private lastRenderFrameTimestampMs: number | null = null;
+    private particleSpeedMultiplier: number = 2.0;
     private isRoutingDirty: boolean = true;
     private callbacks: CanvasManagerCallbacks = {};
 
@@ -103,6 +109,8 @@ export class CanvasManager {
             cancelAnimationFrame(this.animationFrameId);
             this.animationFrameId = null;
         }
+
+        this.lastRenderFrameTimestampMs = null;
 
         if (this.canvas) {
             this.canvas.removeEventListener("mousedown", this.boundMouseDown);
@@ -475,6 +483,15 @@ export class CanvasManager {
         };
     }
 
+    public setAnimationSpeed(simulationSpeed: number): void {
+        const clampedSpeed: number = Math.max(1, Math.min(50, Number.isFinite(simulationSpeed) ? simulationSpeed : 5));
+        this.particleSpeedMultiplier = 0.65 + Math.pow(clampedSpeed, 0.62) * 0.5;
+    }
+
+    public getParticleSpeedMultiplier(): number {
+        return this.particleSpeedMultiplier;
+    }
+
     public spawnParticle(sourceNodeId: string, targetNodeId: string, color: string = CANVAS_THEME.particle.fill): void {
         this.ensureRoutesUpToDate();
 
@@ -483,27 +500,58 @@ export class CanvasManager {
                 visualEdge.sourceNodeId === sourceNodeId && visualEdge.targetNodeId === targetNodeId,
         );
 
-        if (matchingEdge) {
-            const routedPath: RoutedEdgePath | null = matchingEdge.getPath(this.nodesMap);
-
-            if (routedPath) {
-                if (this.particles.length > 50) {
-                    this.particles.shift();
-                }
-
-                this.particles.push(new VisualParticle(routedPath, 0.03, color));
-            }
+        if (!matchingEdge) {
+            return;
         }
+
+        const routedPath: RoutedEdgePath | null = matchingEdge.getPath(this.nodesMap);
+
+        if (!routedPath) {
+            return;
+        }
+
+        const hasRecentParticleOnEdge: boolean = this.particles.some(
+            (activeParticle: VisualParticle): boolean =>
+                activeParticle.edgeId === matchingEdge.id &&
+                activeParticle.progress < CanvasManager.MIN_PARTICLE_EDGE_SPACING,
+        );
+
+        if (hasRecentParticleOnEdge) {
+            return;
+        }
+
+        if (this.particles.length >= CanvasManager.MAX_ACTIVE_PARTICLES) {
+            return;
+        }
+
+        this.particles.push(new VisualParticle(routedPath, 0.03, color, matchingEdge.id));
     }
 
     private startRenderLoop(): void {
-        const renderFrameCallback = (): void => {
-            this.updateSimulationParticles();
+        const renderFrameCallback = (frameTimestampMs: number): void => {
+            const frameScale: number = this.computeFrameScale(frameTimestampMs);
+            this.updateSimulationParticles(frameScale);
             this.render();
             this.animationFrameId = requestAnimationFrame(renderFrameCallback);
         };
 
         this.animationFrameId = requestAnimationFrame(renderFrameCallback);
+    }
+
+    private computeFrameScale(frameTimestampMs: number): number {
+        if (this.lastRenderFrameTimestampMs === null) {
+            this.lastRenderFrameTimestampMs = frameTimestampMs;
+            return 1.0;
+        }
+
+        const elapsedFrameMs: number = frameTimestampMs - this.lastRenderFrameTimestampMs;
+        this.lastRenderFrameTimestampMs = frameTimestampMs;
+
+        if (elapsedFrameMs <= 0) {
+            return 1.0;
+        }
+
+        return Math.min(CanvasManager.MAX_FRAME_SCALE, elapsedFrameMs / CanvasManager.REFERENCE_FRAME_DURATION_MS);
     }
 
     public markRoutingDirty(): void {
@@ -523,14 +571,16 @@ export class CanvasManager {
         this.markRoutingDirty();
     }
 
-    private updateSimulationParticles(): void {
+    private updateSimulationParticles(frameScale: number = 1.0): void {
         if (this.particles.length === 0) {
             return;
         }
 
+        const combinedMultiplier: number = this.particleSpeedMultiplier * frameScale;
+
         for (let particleIndex: number = this.particles.length - 1; particleIndex >= 0; particleIndex--) {
             const activeParticle: VisualParticle = this.particles[particleIndex];
-            activeParticle.update();
+            activeParticle.update(combinedMultiplier);
 
             if (activeParticle.isFinished) {
                 this.particles.splice(particleIndex, 1);

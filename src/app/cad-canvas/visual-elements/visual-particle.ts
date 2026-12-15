@@ -3,20 +3,28 @@ import { RoutedEdgePath } from "../geometry/edge-router";
 import { CANVAS_THEME } from "./canvas-theme";
 
 export class VisualParticle {
+    public readonly edgeId: string;
     public routedPath: RoutedEdgePath;
     public progress: number = 0;
     public speed: number = 0.02;
     public color: string;
     public isFinished: boolean = false;
 
-    public constructor(routedPath: RoutedEdgePath, speed: number = 0.025, color: string = CANVAS_THEME.particle.fill) {
+    public constructor(
+        routedPath: RoutedEdgePath,
+        speed: number = 0.025,
+        color: string = CANVAS_THEME.particle.fill,
+        edgeId: string = "",
+    ) {
         this.routedPath = routedPath;
         this.speed = speed;
         this.color = color;
+        this.edgeId = edgeId;
     }
 
-    public update(): void {
-        this.progress += this.speed;
+    public update(speedMultiplier: number = 1): void {
+        const clampedMultiplier: number = Math.max(0.1, speedMultiplier);
+        this.progress += this.speed * clampedMultiplier;
 
         if (this.progress >= 1.0) {
             this.progress = 1.0;

@@ -174,4 +174,31 @@ describe("CanvasManager", (): void => {
         canvasManager.selectAllNodes();
         expect(canvasManager.selectedTarget?.type).toBe("node");
     });
+
+    it("should scale particle speed with animation speed and avoid overlapping spawns on the same edge", (): void => {
+        const canvasManager: CanvasManager = new CanvasManager();
+        const firstNode: VisualNode = new VisualNode("n1", 1, "Create", "Source", 0, 0);
+        const secondNode: VisualNode = new VisualNode("n2", 2, "Dispose", "Exit", 300, 0);
+        const connectingEdge: VisualEdge = new VisualEdge("e1", "n1", "n2");
+
+        canvasManager.setTopology([firstNode, secondNode], [connectingEdge]);
+
+        canvasManager.setAnimationSpeed(1);
+        const lowSpeedMultiplier: number = canvasManager.getParticleSpeedMultiplier();
+
+        canvasManager.setAnimationSpeed(50);
+        const highSpeedMultiplier: number = canvasManager.getParticleSpeedMultiplier();
+
+        expect(highSpeedMultiplier).toBeGreaterThan(lowSpeedMultiplier * 4);
+
+        canvasManager.spawnParticle("n1", "n2");
+        canvasManager.spawnParticle("n1", "n2");
+        expect(canvasManager.particles.length).toBe(1);
+
+        canvasManager.particles[0].update(highSpeedMultiplier);
+        expect(canvasManager.particles[0].progress).toBeGreaterThan(0.16);
+
+        canvasManager.spawnParticle("n1", "n2");
+        expect(canvasManager.particles.length).toBe(2);
+    });
 });

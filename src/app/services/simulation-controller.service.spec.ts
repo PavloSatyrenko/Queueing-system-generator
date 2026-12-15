@@ -26,6 +26,7 @@ describe("SimulationControllerService", (): void => {
 
     it("should load Lecture 5 benchmark automatically and execute fast simulation", (): void => {
         expect(controllerService.activePresetId()).toBe("lecture5");
+        expect(controllerService.duration()).toBe(100000);
         expect(canvasStateService.nodesCount()).toBeGreaterThan(0);
 
         controllerService.updateDuration(200);
