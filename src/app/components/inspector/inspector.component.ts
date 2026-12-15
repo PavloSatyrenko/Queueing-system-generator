@@ -42,6 +42,12 @@ export class InspectorComponent {
         return currentSelection?.type === "node" ? currentSelection.node : null;
     });
 
+    public readonly selectedNodes: Signal<VisualNode[]> = computed<VisualNode[]>((): VisualNode[] => {
+        const currentSelection: SelectionTarget = this.selectedTarget();
+
+        return currentSelection?.type === "nodes" ? currentSelection.nodes : [];
+    });
+
     public readonly selectedEdge: Signal<VisualEdge | null> = computed<VisualEdge | null>((): VisualEdge | null => {
         const currentSelection: SelectionTarget = this.selectedTarget();
 
@@ -133,6 +139,26 @@ export class InspectorComponent {
 
     public selectEdgeFromNodeList(edge: VisualEdge): void {
         this.canvasState.canvasManager.selectEdge(edge);
+    }
+
+    public selectSingleNodeFromGroup(node: VisualNode): void {
+        this.canvasState.canvasManager.selectNode(node);
+    }
+
+    public getNodeTypeLabel(nodeType: VisualNode["type"]): string {
+        if (nodeType === "Create") {
+            return "Джерело";
+        }
+
+        if (nodeType === "Queue") {
+            return "Черга";
+        }
+
+        if (nodeType === "Process") {
+            return "Пристрій";
+        }
+
+        return "Вихід";
     }
 
     public hasEdgeBlockingRule(edge: VisualEdge): boolean {

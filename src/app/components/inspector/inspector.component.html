@@ -934,6 +934,53 @@
                 <span>Видалити зв'язок</span>
             </button>
         </div>
+    } @else if (selectedNodes().length > 1) {
+        <div class="inspector-header">
+            <div class="header-top">
+                <span class="type-pill" data-type="Multi">Груповий вибір</span>
+                <span class="node-id">Обрано: {{ selectedNodes().length }}</span>
+            </div>
+        </div>
+
+        <div class="inspector-content">
+            <div class="param-section">
+                <span class="section-title">Вибрані елементи ({{ selectedNodes().length }})</span>
+
+                <div class="multi-select-list">
+                    @for (selectedItem of selectedNodes(); track selectedItem.id) {
+                        <button
+                            class="multi-select-item"
+                            type="button"
+                            (click)="selectSingleNodeFromGroup(selectedItem)"
+                            title="Перейти до налаштувань елемента"
+                        >
+                            <span class="type-pill type-pill-compact" [attr.data-type]="selectedItem.type">
+                                {{ getNodeTypeLabel(selectedItem.type) }}
+                            </span>
+                            <span class="multi-select-name">{{ selectedItem.name }}</span>
+                        </button>
+                    }
+                </div>
+
+                <div class="routes-info-box">
+                    <span class="info-label">Групові дії</span>
+                    <p class="section-desc">
+                        Перетягніть будь-який виділений блок на полотні, щоб перемістити групу разом, або натисніть
+                        Delete для видалення.
+                    </p>
+                </div>
+            </div>
+
+            <button class="btn-delete" (click)="onDeleteSelected()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path
+                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                    ></path>
+                </svg>
+                <span>Видалити вибрані ({{ selectedNodes().length }})</span>
+            </button>
+        </div>
     } @else {
         <div class="empty-state">
             <span class="empty-title">Нічого не вибрано</span>

@@ -93,5 +93,16 @@ describe("InspectorComponent", (): void => {
         expect(processToDispose.inputEntitiesCount).toBe(1);
         expect(processToDispose.outputEntitiesCount).toBe(1);
         expect(component.getArcParameterMode(processToDispose)).toBe("NONE");
+
+        canvasStateService.canvasManager.selectNodes([queueNode, processNode]);
+
+        expect(component.selectedNodes().length).toBe(2);
+        expect(component.selectedNode()).toBeNull();
+        expect(component.getNodeTypeLabel("Queue")).toBe("Черга");
+
+        component.selectSingleNodeFromGroup(processNode);
+
+        expect(component.selectedNode()?.id).toBe(processNode.id);
+        expect(component.selectedNodes().length).toBe(0);
     });
 });

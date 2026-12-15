@@ -73,6 +73,16 @@
     border-color: #bf8b3b;
 }
 
+.type-pill[data-type="Multi"] {
+    color: #6ea4de;
+    border-color: #4e88c7;
+}
+
+.type-pill-compact {
+    padding: 1px 6px;
+    font-size: 10.5px;
+}
+
 .node-id {
     max-width: 100%;
     overflow: hidden;
@@ -455,4 +465,40 @@
 .empty-desc {
     font-size: 12px;
     line-height: 1.45;
+}
+
+.multi-select-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.multi-select-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    padding: 7px 9px;
+    font-size: 12.5px;
+    color: #e2e5ea;
+    text-align: left;
+    cursor: pointer;
+    background-color: #1f2227;
+    border: 1px solid #343841;
+    border-radius: 5px;
+}
+
+.multi-select-item:hover {
+    background-color: #2b3038;
+    border-color: #4e88c7;
+}
+
+.multi-select-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
