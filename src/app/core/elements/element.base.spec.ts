@@ -99,12 +99,7 @@ describe("Element Base Class", (): void => {
         expect(targetElement.totalArrivals).toBe(0);
         expect(targetElement.quantity).toBe(0);
         expect(sourceElement.outgoingRoutes[0].accumulatedTransactions?.length).toBe(4);
-        expect(emittedEvents).toEqual([
-            "GROUP_ACCUMULATE",
-            "GROUP_ACCUMULATE",
-            "GROUP_ACCUMULATE",
-            "GROUP_ACCUMULATE",
-        ]);
+        expect(emittedEvents).toEqual(["GROUP_ACCUMULATE", "GROUP_ACCUMULATE", "GROUP_ACCUMULATE", "GROUP_ACCUMULATE"]);
 
         sourceElement.triggerRouteDispatch(new Transaction(4, "Part", 2, 1));
 

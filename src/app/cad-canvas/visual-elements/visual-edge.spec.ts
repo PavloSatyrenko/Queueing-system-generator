@@ -97,19 +97,9 @@ describe("VisualEdge", (): void => {
             [processNode.id, processNode],
         ]);
 
-        const queueToProcessEdge: VisualEdge = new VisualEdge(
-            "edge-qp",
-            "queue",
-            "proc",
-            "out-0",
-            "in-0",
-            1.0,
-            1,
-            1,
-            {
-                mode: "TARGET_FULL",
-            },
-        );
+        const queueToProcessEdge: VisualEdge = new VisualEdge("edge-qp", "queue", "proc", "out-0", "in-0", 1.0, 1, 1, {
+            mode: "TARGET_FULL",
+        });
 
         expect(queueToProcessEdge.isQueueToProcessConnection(nodesMap)).toBe(true);
         expect(queueToProcessEdge.getBadgeText(nodesMap, 1)).toBe("");

@@ -56,10 +56,20 @@ describe("InspectorComponent", (): void => {
         const disposeNode: VisualNode = canvasStateService.addNodeAt("Dispose", 500, 100);
 
         const queueToProcess: VisualEdge = new VisualEdge("eqp", queueNode.id, processNode.id);
-        const processToDispose: VisualEdge = new VisualEdge("epd", processNode.id, disposeNode.id, "out-0", "in-0", 1, 1, 1, {
-            mode: "EXPRESSION",
-            expression: "q() >=",
-        });
+        const processToDispose: VisualEdge = new VisualEdge(
+            "epd",
+            processNode.id,
+            disposeNode.id,
+            "out-0",
+            "in-0",
+            1,
+            1,
+            1,
+            {
+                mode: "EXPRESSION",
+                expression: "q() >=",
+            },
+        );
 
         canvasStateService.canvasManager.addEdge(queueToProcess);
         canvasStateService.canvasManager.addEdge(processToDispose);

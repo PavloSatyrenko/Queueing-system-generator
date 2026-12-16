@@ -144,7 +144,11 @@ export class Model {
         }
 
         for (const element of this.elements) {
-            if (element.blockedState > 0 || element.hasExplicitRouteBlocking() || element.allRoutesBlockedPolicy === "BLOCK") {
+            if (
+                element.blockedState > 0 ||
+                element.hasExplicitRouteBlocking() ||
+                element.allRoutesBlockedPolicy === "BLOCK"
+            ) {
                 this.hasPotentialBlocking = true;
                 return true;
             }
@@ -255,11 +259,7 @@ export class Model {
     private stepEventCalendar(maxTime?: number): EventStepRecord | null {
         const peekedEvent: CalendarEvent | null = this.eventCalendar.peekMin();
 
-        if (
-            !peekedEvent ||
-            peekedEvent.time === Infinity ||
-            (maxTime !== undefined && peekedEvent.time > maxTime)
-        ) {
+        if (!peekedEvent || peekedEvent.time === Infinity || (maxTime !== undefined && peekedEvent.time > maxTime)) {
             return null;
         }
 
@@ -416,8 +416,7 @@ export class Model {
                 meanWaitingTime = element.getAverageLifetime();
             }
 
-            const failureDenominator: number =
-                element instanceof Create ? element.quantity : element.totalArrivals;
+            const failureDenominator: number = element instanceof Create ? element.quantity : element.totalArrivals;
 
             return {
                 id: element.id,
@@ -517,8 +516,7 @@ export class Model {
 
         const minSystemTimeValue: number | undefined =
             totalExitedFromDispose > 0 && minimumExitedLifetime !== Infinity ? minimumExitedLifetime : undefined;
-        const maxSystemTimeValue: number | undefined =
-            totalExitedFromDispose > 0 ? maximumExitedLifetime : undefined;
+        const maxSystemTimeValue: number | undefined = totalExitedFromDispose > 0 ? maximumExitedLifetime : undefined;
 
         const lifetimeByType: Record<number, number> = {};
 

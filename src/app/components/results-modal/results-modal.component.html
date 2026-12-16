@@ -35,7 +35,9 @@
                     </div>
                     <div class="strip-item">
                         <span class="strip-label">Пропускна здатність</span>
-                        <strong class="strip-val highlight">{{ report.overallThroughput.toFixed(4) }} / од. часу</strong>
+                        <strong class="strip-val highlight"
+                            >{{ report.overallThroughput.toFixed(4) }} / од. часу</strong
+                        >
                     </div>
                     @if (report.meanSystemTime !== undefined) {
                         <div class="strip-item">
@@ -88,7 +90,9 @@
                 @if (report.parametersModifiedDuringRun) {
                     <div class="alert-warn">
                         <strong>
-                            Параметри моделі змінювалися під час прогону ({{ report.parameterModificationsCount ?? 1 }}):
+                            Параметри моделі змінювалися під час прогону ({{
+                                report.parameterModificationsCount ?? 1
+                            }}):
                         </strong>
                         остання зміна при t = {{ (report.lastParameterModificationTime ?? 0).toFixed(2) }} од. часу.
                         Статистика відображає нестаціонарний режим і може не відповідати аналітичним оцінкам для
@@ -107,18 +111,10 @@
                         Верифікація моделі
                     </button>
                 }
-                <button
-                    class="tab-btn"
-                    [class.active]="activeTab === 'ELEMENTS'"
-                    (click)="setTab('ELEMENTS')"
-                >
+                <button class="tab-btn" [class.active]="activeTab === 'ELEMENTS'" (click)="setTab('ELEMENTS')">
                     Таблиця елементів
                 </button>
-                <button
-                    class="tab-btn"
-                    [class.active]="activeTab === 'CHARTS'"
-                    (click)="setTab('CHARTS')"
-                >
+                <button class="tab-btn" [class.active]="activeTab === 'CHARTS'" (click)="setTab('CHARTS')">
                     Графіки в часі
                 </button>
 
@@ -221,7 +217,9 @@
                                                 <span class="type-pill">{{ elementRecord.type }}</span>
                                             </td>
                                             <td class="font-mono">
-                                                {{ elementRecord.type === "Create" ? "-" : elementRecord.totalArrivals }}
+                                                {{
+                                                    elementRecord.type === "Create" ? "-" : elementRecord.totalArrivals
+                                                }}
                                             </td>
                                             <td class="font-mono">{{ elementRecord.quantity }}</td>
                                             <td class="font-mono">{{ elementRecord.failure }}</td>
@@ -267,7 +265,9 @@
                                                     elementRecord.blockedCount
                                                         ? elementRecord.blockedCount +
                                                           (elementRecord.blockedRatio
-                                                              ? " (" + (elementRecord.blockedRatio * 100).toFixed(1) + "%)"
+                                                              ? " (" +
+                                                                (elementRecord.blockedRatio * 100).toFixed(1) +
+                                                                "%)"
                                                               : "")
                                                         : "-"
                                                 }}

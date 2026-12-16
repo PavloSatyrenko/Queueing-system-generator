@@ -6,7 +6,12 @@
     align-items: center;
     min-height: 52px;
     padding: 6px 11px;
-    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-family:
+        "Segoe UI",
+        -apple-system,
+        BlinkMacSystemFont,
+        Roboto,
+        sans-serif;
     color: #e2e5ea;
     user-select: none;
     background-color: #25282e;

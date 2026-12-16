@@ -43,17 +43,19 @@ function createStubCanvasElement(): HTMLCanvasElement {
         getContext: vi.fn((): CanvasRenderingContext2D => mockContext),
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
-        getBoundingClientRect: vi.fn((): DOMRect => ({
-            left: 0,
-            top: 0,
-            width: 800,
-            height: 600,
-            right: 800,
-            bottom: 600,
-            x: 0,
-            y: 0,
-            toJSON: (): object => ({}),
-        })),
+        getBoundingClientRect: vi.fn(
+            (): DOMRect => ({
+                left: 0,
+                top: 0,
+                width: 800,
+                height: 600,
+                right: 800,
+                bottom: 600,
+                x: 0,
+                y: 0,
+                toJSON: (): object => ({}),
+            }),
+        ),
     } as unknown as HTMLCanvasElement;
 }
 
@@ -66,10 +68,7 @@ describe("CanvasManager", (): void => {
         const processNodeTwo: VisualNode = new VisualNode("p2", 5, "Process", "Proc2", 400, 150);
         const disposeNode: VisualNode = new VisualNode("d1", 6, "Dispose", "Exit", 600, 0);
 
-        canvasManager.setTopology(
-            [createNode, queueNodeOne, processNodeOne, processNodeTwo, disposeNode],
-            [],
-        );
+        canvasManager.setTopology([createNode, queueNodeOne, processNodeOne, processNodeTwo, disposeNode], []);
 
         expect(canvasManager.canConnectNodes("c1", "c1").valid).toBe(false);
         expect(canvasManager.canConnectNodes("q1", "d1").valid).toBe(false);

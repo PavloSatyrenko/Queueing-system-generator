@@ -631,11 +631,11 @@ export function runTransientPeriodAnalysis(): CompleteExperimentOutput["transien
     const commonTimes: number[] =
         minimumSampleCount > 0 ? rawTrajectoryRecords[0].times.slice(0, minimumSampleCount) : [];
 
-    const alignedQueueSeries: number[][] = rawTrajectoryRecords.map(
-        (record: RawTrajectoryRecord): number[] => record.cumulativeMeanQueue1.slice(0, minimumSampleCount),
+    const alignedQueueSeries: number[][] = rawTrajectoryRecords.map((record: RawTrajectoryRecord): number[] =>
+        record.cumulativeMeanQueue1.slice(0, minimumSampleCount),
     );
-    const alignedUtilizationSeries: number[][] = rawTrajectoryRecords.map(
-        (record: RawTrajectoryRecord): number[] => record.cumulativeUtilization1.slice(0, minimumSampleCount),
+    const alignedUtilizationSeries: number[][] = rawTrajectoryRecords.map((record: RawTrajectoryRecord): number[] =>
+        record.cumulativeUtilization1.slice(0, minimumSampleCount),
     );
 
     const queueSpreadByTime: number[] = computeSpreadSeries(alignedQueueSeries);
@@ -652,8 +652,7 @@ export function runTransientPeriodAnalysis(): CompleteExperimentOutput["transien
         utilizationTolerance,
     );
 
-    const maximumObservedTime: number =
-        commonTimes.length > 0 ? commonTimes[commonTimes.length - 1] : 0;
+    const maximumObservedTime: number = commonTimes.length > 0 ? commonTimes[commonTimes.length - 1] : 0;
     const rawDetectedTransientTime: number = Math.max(
         stabilizationTimeQueue1 ?? Math.round(maximumObservedTime * 0.45),
         stabilizationTimeUtil1 ?? Math.round(maximumObservedTime * 0.45),
@@ -679,44 +678,46 @@ export function runTransientPeriodAnalysis(): CompleteExperimentOutput["transien
 
     const trajectories: TransientTrajectory[] = rawTrajectoryRecords.map(
         (record: RawTrajectoryRecord): TransientTrajectory => {
-        const steadyStateTimes: number[] = [];
-        const steadyStateMeanQueue1: number[] = [];
-        const steadyStateUtilization1: number[] = [];
+            const steadyStateTimes: number[] = [];
+            const steadyStateMeanQueue1: number[] = [];
+            const steadyStateUtilization1: number[] = [];
 
-        if (minimumSampleCount > cutoffIndex + 1) {
-            const baselineClockTime: number = record.actualClockSnapshots[cutoffIndex];
-            const baselineQueueAccumulator: number = record.queueAccumulatorSnapshots[cutoffIndex];
-            const baselineBusyAccumulator: number = record.busyTimeAccumulatorSnapshots[cutoffIndex];
+            if (minimumSampleCount > cutoffIndex + 1) {
+                const baselineClockTime: number = record.actualClockSnapshots[cutoffIndex];
+                const baselineQueueAccumulator: number = record.queueAccumulatorSnapshots[cutoffIndex];
+                const baselineBusyAccumulator: number = record.busyTimeAccumulatorSnapshots[cutoffIndex];
 
-            for (let sampleIndex: number = cutoffIndex + 1; sampleIndex < minimumSampleCount; sampleIndex++) {
-                const elapsedSteadyDuration: number = record.actualClockSnapshots[sampleIndex] - baselineClockTime;
+                for (let sampleIndex: number = cutoffIndex + 1; sampleIndex < minimumSampleCount; sampleIndex++) {
+                    const elapsedSteadyDuration: number = record.actualClockSnapshots[sampleIndex] - baselineClockTime;
 
-                if (elapsedSteadyDuration <= 0) {
-                    continue;
+                    if (elapsedSteadyDuration <= 0) {
+                        continue;
+                    }
+
+                    const steadyQueueAverage: number =
+                        (record.queueAccumulatorSnapshots[sampleIndex] - baselineQueueAccumulator) /
+                        elapsedSteadyDuration;
+                    const steadyUtilizationAverage: number =
+                        (record.busyTimeAccumulatorSnapshots[sampleIndex] - baselineBusyAccumulator) /
+                        (record.channelsCount * elapsedSteadyDuration);
+
+                    steadyStateTimes.push(commonTimes[sampleIndex]);
+                    steadyStateMeanQueue1.push(Number(steadyQueueAverage.toFixed(4)));
+                    steadyStateUtilization1.push(Number(steadyUtilizationAverage.toFixed(4)));
                 }
-
-                const steadyQueueAverage: number =
-                    (record.queueAccumulatorSnapshots[sampleIndex] - baselineQueueAccumulator) / elapsedSteadyDuration;
-                const steadyUtilizationAverage: number =
-                    (record.busyTimeAccumulatorSnapshots[sampleIndex] - baselineBusyAccumulator) /
-                    (record.channelsCount * elapsedSteadyDuration);
-
-                steadyStateTimes.push(commonTimes[sampleIndex]);
-                steadyStateMeanQueue1.push(Number(steadyQueueAverage.toFixed(4)));
-                steadyStateUtilization1.push(Number(steadyUtilizationAverage.toFixed(4)));
             }
-        }
 
-        return {
-            runIndex: record.runIndex,
-            times: commonTimes,
-            cumulativeMeanQueue1: record.cumulativeMeanQueue1.slice(0, minimumSampleCount),
-            cumulativeUtilization1: record.cumulativeUtilization1.slice(0, minimumSampleCount),
-            steadyStateTimes,
-            steadyStateMeanQueue1,
-            steadyStateUtilization1,
-        };
-    });
+            return {
+                runIndex: record.runIndex,
+                times: commonTimes,
+                cumulativeMeanQueue1: record.cumulativeMeanQueue1.slice(0, minimumSampleCount),
+                cumulativeUtilization1: record.cumulativeUtilization1.slice(0, minimumSampleCount),
+                steadyStateTimes,
+                steadyStateMeanQueue1,
+                steadyStateUtilization1,
+            };
+        },
+    );
 
     const steadyQueueSeries: number[][] = trajectories.map(
         (trajectory: TransientTrajectory): number[] => trajectory.steadyStateMeanQueue1,

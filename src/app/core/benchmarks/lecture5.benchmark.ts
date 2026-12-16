@@ -15,23 +15,23 @@ export const LECTURE_5_ANALYTICAL_RESULTS: Record<string, AnalyticalReference> =
     "SMO 1": {
         elementName: "SMO 1",
         expectedMeanQueue: 1.786,
-        expectedUtilization: 0.714
+        expectedUtilization: 0.714,
     },
     "SMO 2": {
         elementName: "SMO 2",
         expectedMeanQueue: 0.003,
-        expectedUtilization: 0.054
+        expectedUtilization: 0.054,
     },
     "SMO 3": {
         elementName: "SMO 3",
         expectedMeanQueue: 0.004,
-        expectedUtilization: 0.062
+        expectedUtilization: 0.062,
     },
     "SMO 4": {
         elementName: "SMO 4",
         expectedMeanQueue: 0.0013,
-        expectedUtilization: 0.036
-    }
+        expectedUtilization: 0.036,
+    },
 };
 
 export interface BenchmarkTopologyData {
@@ -109,7 +109,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
         thirdProcessor,
         fourthQueue,
         fourthProcessor,
-        systemExit
+        systemExit,
     ]);
 
     const visualNodes: BenchmarkTopologyData["visualNodes"] = [
@@ -120,7 +120,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             name: "Генератор",
             x: 40,
             y: 228,
-            params: { delayMean: 2.0, delayDev: 0, distribution: "exp" }
+            params: { delayMean: 2.0, delayDev: 0, distribution: "exp" },
         },
         {
             id: "node-q1",
@@ -129,7 +129,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             name: "Queue 1",
             x: 300,
             y: 222,
-            params: { maxqueue: Infinity, queueDiscipline: "FIFO" }
+            params: { maxqueue: Infinity, queueDiscipline: "FIFO" },
         },
         {
             id: "node-p1",
@@ -143,8 +143,8 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
                 delayDev: 0,
                 distribution: "exp",
                 channelsCount: 1,
-                routingStrategy: "PROBABILISTIC"
-            }
+                routingStrategy: "PROBABILISTIC",
+            },
         },
         {
             id: "node-q2",
@@ -153,7 +153,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             name: "Queue 2",
             x: 780,
             y: 52,
-            params: { maxqueue: Infinity, queueDiscipline: "FIFO" }
+            params: { maxqueue: Infinity, queueDiscipline: "FIFO" },
         },
         {
             id: "node-p2",
@@ -162,7 +162,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             name: "SMO 2",
             x: 1000,
             y: 51,
-            params: { delayMean: 0.3, delayDev: 0, distribution: "exp", channelsCount: 1 }
+            params: { delayMean: 0.3, delayDev: 0, distribution: "exp", channelsCount: 1 },
         },
         {
             id: "node-q3",
@@ -171,7 +171,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             name: "Queue 3",
             x: 780,
             y: 392,
-            params: { maxqueue: Infinity, queueDiscipline: "FIFO" }
+            params: { maxqueue: Infinity, queueDiscipline: "FIFO" },
         },
         {
             id: "node-p3",
@@ -180,7 +180,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             name: "SMO 3",
             x: 1000,
             y: 391,
-            params: { delayMean: 0.4, delayDev: 0, distribution: "exp", channelsCount: 1 }
+            params: { delayMean: 0.4, delayDev: 0, distribution: "exp", channelsCount: 1 },
         },
         {
             id: "node-q4",
@@ -189,7 +189,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             name: "Queue 4",
             x: 780,
             y: 552,
-            params: { maxqueue: Infinity, queueDiscipline: "FIFO" }
+            params: { maxqueue: Infinity, queueDiscipline: "FIFO" },
         },
         {
             id: "node-p4",
@@ -198,7 +198,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             name: "SMO 4",
             x: 1000,
             y: 551,
-            params: { delayMean: 0.1, delayDev: 0, distribution: "exp", channelsCount: 1 }
+            params: { delayMean: 0.1, delayDev: 0, distribution: "exp", channelsCount: 1 },
         },
         {
             id: "node-dispose",
@@ -207,8 +207,8 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             name: "Вихід із системи",
             x: 1280,
             y: 226,
-            params: {}
-        }
+            params: {},
+        },
     ];
 
     const visualEdges: BenchmarkTopologyData["visualEdges"] = [
@@ -218,7 +218,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-q1",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 1.0
+            probability: 1.0,
         },
         {
             id: "edge-q1-p1",
@@ -226,7 +226,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-p1",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 1.0
+            probability: 1.0,
         },
         {
             id: "edge-p1-q2",
@@ -234,7 +234,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-q2",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 0.15
+            probability: 0.15,
         },
         {
             id: "edge-q2-p2",
@@ -242,7 +242,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-p2",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 1.0
+            probability: 1.0,
         },
         {
             id: "edge-p1-q3",
@@ -250,7 +250,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-q3",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 0.13
+            probability: 0.13,
         },
         {
             id: "edge-q3-p3",
@@ -258,7 +258,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-p3",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 1.0
+            probability: 1.0,
         },
         {
             id: "edge-p1-q4",
@@ -266,7 +266,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-q4",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 0.3
+            probability: 0.3,
         },
         {
             id: "edge-q4-p4",
@@ -274,7 +274,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-p4",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 1.0
+            probability: 1.0,
         },
         {
             id: "edge-p1-dispose",
@@ -282,7 +282,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-dispose",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 0.42
+            probability: 0.42,
         },
         {
             id: "edge-p2-q1",
@@ -290,7 +290,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-q1",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 1.0
+            probability: 1.0,
         },
         {
             id: "edge-p3-q1",
@@ -298,7 +298,7 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-q1",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 1.0
+            probability: 1.0,
         },
         {
             id: "edge-p4-q1",
@@ -306,13 +306,13 @@ export function createLecture5Benchmark(): BenchmarkTopologyData {
             targetNodeId: "node-q1",
             sourcePortId: "out-0",
             targetPortId: "in-0",
-            probability: 1.0
-        }
+            probability: 1.0,
+        },
     ];
 
     return {
         model: simulationModel,
         visualNodes,
-        visualEdges
+        visualEdges,
     };
 }

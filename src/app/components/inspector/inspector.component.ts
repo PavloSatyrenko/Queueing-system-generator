@@ -16,7 +16,7 @@ import {
     BlockingConditionMode,
     ExpressionValidationResult,
     RouteBlockingConfig,
-    RouteBlockingEvaluator
+    RouteBlockingEvaluator,
 } from "../../core/elements/route-blocking";
 import { DistributionType } from "../../core/sim-math/fun-rand";
 import { QueueDiscipline } from "../../core/entities/transaction";
@@ -27,7 +27,7 @@ export type ArcNumericParameterMode = "NONE" | "GROUP" | "UNGROUP";
     selector: "app-inspector",
     imports: [FormsModule],
     templateUrl: "./inspector.component.html",
-    styleUrl: "./inspector.component.css"
+    styleUrl: "./inspector.component.css",
 })
 export class InspectorComponent {
     public readonly INFINITY: number = Infinity;
@@ -69,7 +69,7 @@ export class InspectorComponent {
             .sort(
                 (firstEdge: VisualEdge, secondEdge: VisualEdge) =>
                     this.extractPortOrderIndex(firstEdge.sourcePortId) -
-                    this.extractPortOrderIndex(secondEdge.sourcePortId)
+                    this.extractPortOrderIndex(secondEdge.sourcePortId),
             );
     });
 
@@ -79,9 +79,8 @@ export class InspectorComponent {
         const edgesList: VisualEdge[] = this.outgoingEdges();
 
         return edgesList.reduce(
-            (accumulator: number, visualEdge: VisualEdge) =>
-                accumulator + (Number(visualEdge.probability) || 0),
-            0
+            (accumulator: number, visualEdge: VisualEdge) => accumulator + (Number(visualEdge.probability) || 0),
+            0,
         );
     });
 
@@ -93,7 +92,7 @@ export class InspectorComponent {
 
         return this.canvasState.canvasManager.nodes.filter(
             (candidateNode: VisualNode) =>
-                candidateNode.type === "Queue" && (!currentNode || candidateNode.id !== currentNode.id)
+                candidateNode.type === "Queue" && (!currentNode || candidateNode.id !== currentNode.id),
         );
     });
 
@@ -102,8 +101,7 @@ export class InspectorComponent {
         this.canvasState.edgeParamsRevision();
 
         return this.canvasState.canvasManager.nodes.filter(
-            (candidateNode: VisualNode) =>
-                candidateNode.type === "Queue" || candidateNode.type === "Process"
+            (candidateNode: VisualNode) => candidateNode.type === "Queue" || candidateNode.type === "Process",
         );
     });
 
@@ -166,8 +164,7 @@ export class InspectorComponent {
     }
 
     public isEdgeBlockingAllowed(edge: VisualEdge): boolean {
-        const sourceVisualNode: VisualNode | undefined =
-            this.canvasState.canvasManager.nodesMap.get(edge.sourceNodeId);
+        const sourceVisualNode: VisualNode | undefined = this.canvasState.canvasManager.nodesMap.get(edge.sourceNodeId);
 
         if (sourceVisualNode?.type === "Queue") {
             return false;
@@ -282,14 +279,12 @@ export class InspectorComponent {
             if (isLastEdge) {
                 const remainingProbability: number = Math.max(
                     0,
-                    Math.round((1.0 - accumulatedRoundedSum) * 1000) / 1000
+                    Math.round((1.0 - accumulatedRoundedSum) * 1000) / 1000,
                 );
                 currentEdge.probability = remainingProbability;
             } else {
                 const rawNormalizedValue: number =
-                    currentSum <= 0
-                        ? 1.0 / edgesList.length
-                        : (Number(currentEdge.probability) || 0) / currentSum;
+                    currentSum <= 0 ? 1.0 / edgesList.length : (Number(currentEdge.probability) || 0) / currentSum;
                 const roundedProbability: number = Math.round(rawNormalizedValue * 1000) / 1000;
                 currentEdge.probability = roundedProbability;
                 accumulatedRoundedSum += roundedProbability;
@@ -327,28 +322,22 @@ export class InspectorComponent {
                 currentNode.params["allRoutesBlockedPolicy"] === "BLOCK" ||
                 currentNode.params["allRoutesBlockedPolicy"] === "DROP"
             ) {
-                currentNode.elementRef.allRoutesBlockedPolicy =
-                    currentNode.params["allRoutesBlockedPolicy"] as AllRoutesBlockedPolicy;
+                currentNode.elementRef.allRoutesBlockedPolicy = currentNode.params[
+                    "allRoutesBlockedPolicy"
+                ] as AllRoutesBlockedPolicy;
             }
 
             currentNode.elementRef.delayMean = Math.max(
                 0,
-                this.parseFiniteNumber(
-                    currentNode.params["delayMean"],
-                    currentNode.type === "Create" ? 2.0 : 1.0
-                )
+                this.parseFiniteNumber(currentNode.params["delayMean"], currentNode.type === "Create" ? 2.0 : 1.0),
             );
-            currentNode.elementRef.delayDev = Math.max(
-                0,
-                this.parseFiniteNumber(currentNode.params["delayDev"], 0.0)
-            );
-            currentNode.elementRef.distribution = (currentNode.params["distribution"] ??
-                "exp") as DistributionType;
+            currentNode.elementRef.delayDev = Math.max(0, this.parseFiniteNumber(currentNode.params["delayDev"], 0.0));
+            currentNode.elementRef.distribution = (currentNode.params["distribution"] ?? "exp") as DistributionType;
 
             if (currentNode.params["erlangK"] !== undefined) {
                 currentNode.elementRef.erlangK = Math.max(
                     1,
-                    Math.floor(this.parseFiniteNumber(currentNode.params["erlangK"], 1))
+                    Math.floor(this.parseFiniteNumber(currentNode.params["erlangK"], 1)),
                 );
             }
 
@@ -369,7 +358,7 @@ export class InspectorComponent {
                 if (currentNode.params["initialQueueCount"] !== undefined) {
                     currentNode.elementRef.initialQueueCount = Math.max(
                         0,
-                        Math.floor(this.parseFiniteNumber(currentNode.params["initialQueueCount"], 0))
+                        Math.floor(this.parseFiniteNumber(currentNode.params["initialQueueCount"], 0)),
                     );
                 }
 
@@ -396,7 +385,7 @@ export class InspectorComponent {
             } else if (currentNode.elementRef instanceof Process) {
                 const requestedChannels: number = Math.max(
                     1,
-                    Math.floor(this.parseFiniteNumber(currentNode.params["channelsCount"], 1))
+                    Math.floor(this.parseFiniteNumber(currentNode.params["channelsCount"], 1)),
                 );
 
                 if (currentNode.elementRef.channelsCount !== requestedChannels) {
@@ -406,22 +395,21 @@ export class InspectorComponent {
                 if (currentNode.params["initialBusyChannelsCount"] !== undefined) {
                     currentNode.elementRef.initialBusyChannelsCount = Math.max(
                         0,
-                        Math.floor(this.parseFiniteNumber(currentNode.params["initialBusyChannelsCount"], 0))
+                        Math.floor(this.parseFiniteNumber(currentNode.params["initialBusyChannelsCount"], 0)),
                     );
                 }
 
                 if (currentNode.params["delayByType"]) {
                     currentNode.elementRef.delayByType = {
-                        ...(currentNode.params["delayByType"] as Record<number, number>)
+                        ...(currentNode.params["delayByType"] as Record<number, number>),
                     };
                 }
             } else if (currentNode.elementRef instanceof Create) {
                 currentNode.elementRef.maxQuantity = Math.max(
                     0,
-                    Math.floor(this.parseFiniteNumber(currentNode.params["maxQuantity"], 0))
+                    Math.floor(this.parseFiniteNumber(currentNode.params["maxQuantity"], 0)),
                 );
-                currentNode.elementRef.entityTypeLabel = (currentNode.params["entityTypeLabel"] ??
-                    "Job") as string;
+                currentNode.elementRef.entityTypeLabel = (currentNode.params["entityTypeLabel"] ?? "Job") as string;
 
                 const rawInitialDelay: unknown = currentNode.params["initialDelay"];
 
@@ -491,7 +479,7 @@ export class InspectorComponent {
         }
 
         const validationResult: ExpressionValidationResult = RouteBlockingEvaluator.validateExpression(
-            edge.blocking.expression ?? ""
+            edge.blocking.expression ?? "",
         );
 
         return validationResult.valid ? null : (validationResult.errorMessage ?? "Некоректний вираз");
@@ -507,11 +495,11 @@ export class InspectorComponent {
         } else {
             targetEdge.inputEntitiesCount = Math.max(
                 1,
-                Math.floor(this.parseFiniteNumber(targetEdge.inputEntitiesCount, 1))
+                Math.floor(this.parseFiniteNumber(targetEdge.inputEntitiesCount, 1)),
             );
             targetEdge.outputEntitiesCount = Math.max(
                 1,
-                Math.floor(this.parseFiniteNumber(targetEdge.outputEntitiesCount, 1))
+                Math.floor(this.parseFiniteNumber(targetEdge.outputEntitiesCount, 1)),
             );
         }
 
@@ -538,22 +526,24 @@ export class InspectorComponent {
             targetEdge.mutateTypeId = undefined;
         }
 
-        const sourceVisualNode: VisualNode | undefined =
-            this.canvasState.canvasManager.nodesMap.get(targetEdge.sourceNodeId);
+        const sourceVisualNode: VisualNode | undefined = this.canvasState.canvasManager.nodesMap.get(
+            targetEdge.sourceNodeId,
+        );
 
         if (sourceVisualNode?.elementRef) {
-            const targetModelId: number | undefined =
-                this.canvasState.canvasManager.nodesMap.get(targetEdge.targetNodeId)?.modelId;
+            const targetModelId: number | undefined = this.canvasState.canvasManager.nodesMap.get(
+                targetEdge.targetNodeId,
+            )?.modelId;
 
             const matchingRoute: RouteConnection | undefined =
                 sourceVisualNode.elementRef.outgoingRoutes.find(
                     (route: RouteConnection) =>
                         route.targetElement.id === targetModelId &&
                         route.sourcePortId === targetEdge.sourcePortId &&
-                        route.targetPortId === targetEdge.targetPortId
+                        route.targetPortId === targetEdge.targetPortId,
                 ) ??
                 sourceVisualNode.elementRef.outgoingRoutes.find(
-                    (route: RouteConnection) => route.targetElement.id === targetModelId
+                    (route: RouteConnection) => route.targetElement.id === targetModelId,
                 );
 
             if (matchingRoute) {
@@ -577,7 +567,7 @@ export class InspectorComponent {
                         operator: (targetEdge.blocking.operator ?? "<") as BlockingComparisonOperator,
                         threshold: targetEdge.blocking.threshold,
                         useTargetMaxQueue: Boolean(targetEdge.blocking.useTargetMaxQueue),
-                        expression: targetEdge.blocking.expression
+                        expression: targetEdge.blocking.expression,
                     };
 
                     matchingRoute.blocking = domainBlockingConfig;
@@ -628,8 +618,9 @@ export class InspectorComponent {
             currentNode.params["typeDistribution"] = [];
         }
 
-        const currentDistributionList: EntityTypeConfig[] =
-            currentNode.params["typeDistribution"] as EntityTypeConfig[];
+        const currentDistributionList: EntityTypeConfig[] = currentNode.params[
+            "typeDistribution"
+        ] as EntityTypeConfig[];
         const nextTypeId: number =
             currentDistributionList.length > 0
                 ? Math.max(...currentDistributionList.map((item: EntityTypeConfig) => item.typeId)) + 1
@@ -639,7 +630,7 @@ export class InspectorComponent {
             typeId: nextTypeId,
             probability: 0.1,
             label: `Тип ${nextTypeId}`,
-            priority: 0
+            priority: 0,
         });
 
         this.onParamChange();
@@ -670,8 +661,8 @@ export class InspectorComponent {
         return Object.entries(currentNode.params["delayByType"] as Record<string, number>).map(
             ([typeKey, delayValue]: [string, number]) => ({
                 typeId: Number(typeKey),
-                delay: Number(delayValue)
-            })
+                delay: Number(delayValue),
+            }),
         );
     }
 
@@ -704,8 +695,7 @@ export class InspectorComponent {
             currentNode.params["delayByType"] = {};
         }
 
-        const delayByTypeMap: Record<number, number> =
-            currentNode.params["delayByType"] as Record<number, number>;
+        const delayByTypeMap: Record<number, number> = currentNode.params["delayByType"] as Record<number, number>;
         const existingTypeKeys: number[] = Object.keys(delayByTypeMap).map(Number);
         const nextTypeKey: number = existingTypeKeys.length > 0 ? Math.max(...existingTypeKeys) + 1 : 1;
 
@@ -725,11 +715,7 @@ export class InspectorComponent {
     }
 
     public isBufferUnbounded(rawCapacity: unknown): boolean {
-        return (
-            rawCapacity === Infinity ||
-            rawCapacity === "Infinity" ||
-            rawCapacity === undefined
-        );
+        return rawCapacity === Infinity || rawCapacity === "Infinity" || rawCapacity === undefined;
     }
 
     public onBufferUnboundedChange(changeEvent: Event): void {

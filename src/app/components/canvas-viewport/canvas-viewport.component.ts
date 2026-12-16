@@ -1,12 +1,4 @@
-import {
-    Component,
-    ElementRef,
-    ViewChild,
-    AfterViewInit,
-    OnDestroy,
-    inject,
-    HostListener
-} from "@angular/core";
+import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy, inject, HostListener } from "@angular/core";
 import { Point } from "../../cad-canvas/geometry/point";
 import { CanvasStateService } from "../../services/canvas-state.service";
 import { SimulationControllerService } from "../../services/simulation-controller.service";
@@ -16,7 +8,7 @@ import { HotkeyService } from "../../services/hotkey.service";
     selector: "app-canvas-viewport",
     imports: [],
     templateUrl: "./canvas-viewport.component.html",
-    styleUrl: "./canvas-viewport.component.css"
+    styleUrl: "./canvas-viewport.component.css",
 })
 export class CanvasViewportComponent implements AfterViewInit, OnDestroy {
     @ViewChild("canvasRef", { static: true })
@@ -78,13 +70,13 @@ export class CanvasViewportComponent implements AfterViewInit, OnDestroy {
 
         const worldCoordinates: Point = this.canvasState.canvasManager.screenToWorld({
             x: screenXCoordinate,
-            y: screenYCoordinate
+            y: screenYCoordinate,
         });
 
         this.canvasState.addNodeAt(
             nodeTypeString as "Create" | "Queue" | "Process" | "Dispose",
             worldCoordinates.x - 65,
-            worldCoordinates.y - 40
+            worldCoordinates.y - 40,
         );
     }
 

@@ -15,7 +15,7 @@ export interface PaletteItem {
     selector: "app-palette",
     imports: [],
     templateUrl: "./palette.component.html",
-    styleUrl: "./palette.component.css"
+    styleUrl: "./palette.component.css",
 })
 export class PaletteComponent {
     public readonly canvasState: CanvasStateService = inject(CanvasStateService);
@@ -27,7 +27,7 @@ export class PaletteComponent {
             subtitle: "Генератор вхідного потоку",
             shortCode: "G",
             accent: CANVAS_THEME.nodeTypes.Create.accent,
-            academicClass: "Create"
+            academicClass: "Create",
         },
         {
             type: "Queue",
@@ -35,7 +35,7 @@ export class PaletteComponent {
             subtitle: "Накопичувач очікування",
             shortCode: "Q",
             accent: CANVAS_THEME.nodeTypes.Queue.accent,
-            academicClass: "Queue"
+            academicClass: "Queue",
         },
         {
             type: "Process",
@@ -43,7 +43,7 @@ export class PaletteComponent {
             subtitle: "Канал(и) обслуговування",
             shortCode: "S",
             accent: CANVAS_THEME.nodeTypes.Process.accent,
-            academicClass: "Process"
+            academicClass: "Process",
         },
         {
             type: "Dispose",
@@ -51,8 +51,8 @@ export class PaletteComponent {
             subtitle: "Термінальний стік заявок",
             shortCode: "X",
             accent: CANVAS_THEME.nodeTypes.Dispose.accent,
-            academicClass: "Dispose"
-        }
+            academicClass: "Dispose",
+        },
     ];
 
     public onDragStart(dragEvent: DragEvent, item: PaletteItem): void {

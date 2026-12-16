@@ -8,7 +8,7 @@ import { HotkeyService } from "../../services/hotkey.service";
     selector: "app-toolbar",
     imports: [FormsModule],
     templateUrl: "./toolbar.component.html",
-    styleUrl: "./toolbar.component.css"
+    styleUrl: "./toolbar.component.css",
 })
 export class ToolbarComponent {
     public readonly simService: SimulationControllerService = inject(SimulationControllerService);

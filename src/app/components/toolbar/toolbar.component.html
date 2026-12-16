@@ -17,11 +17,7 @@
             </button>
         }
 
-        <button
-            class="btn btn-fast"
-            (click)="onFastRun()"
-            title="Швидкий прогін до Tmod без анімації"
-        >
+        <button class="btn btn-fast" (click)="onFastRun()" title="Швидкий прогін до Tmod без анімації">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
             </svg>
@@ -124,11 +120,7 @@
             </select>
         </div>
 
-        <button
-            class="icon-btn"
-            (click)="onCreateNewSchema()"
-            title="Нова схема: почати з чистого полотна"
-        >
+        <button class="icon-btn" (click)="onCreateNewSchema()" title="Нова схема: почати з чистого полотна">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -140,7 +132,11 @@
                 class="icon-btn"
                 (click)="onStartSaveSchema()"
                 [disabled]="canvasState.nodesCount() === 0"
-                [title]="simService.isSavedCustomSchemaActive() ? 'Оновити поточну власну схему' : 'Зберегти схему в Мої схеми'"
+                [title]="
+                    simService.isSavedCustomSchemaActive()
+                        ? 'Оновити поточну власну схему'
+                        : 'Зберегти схему в Мої схеми'
+                "
             >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -168,7 +164,11 @@
                     (keydown.escape)="onCancelSaveSchema()"
                     placeholder="Назва схеми..."
                 />
-                <button class="btn btn-primary btn-compact" (click)="onConfirmSaveSchema()" title="Підтвердити збереження">
+                <button
+                    class="btn btn-primary btn-compact"
+                    (click)="onConfirmSaveSchema()"
+                    title="Підтвердити збереження"
+                >
                     ОК
                 </button>
                 <button class="btn btn-secondary btn-compact" (click)="onCancelSaveSchema()" title="Скасувати">

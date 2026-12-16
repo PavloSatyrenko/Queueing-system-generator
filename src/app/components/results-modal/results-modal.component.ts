@@ -1,17 +1,6 @@
-import {
-    Component,
-    inject,
-    ElementRef,
-    ViewChild,
-    AfterViewInit,
-    OnDestroy,
-    effect
-} from "@angular/core";
+import { Component, inject, ElementRef, ViewChild, AfterViewInit, OnDestroy, effect } from "@angular/core";
 import { SimulationControllerService } from "../../services/simulation-controller.service";
-import {
-    LECTURE_5_ANALYTICAL_RESULTS,
-    AnalyticalReference
-} from "../../core/benchmarks/lecture5.benchmark";
+import { LECTURE_5_ANALYTICAL_RESULTS, AnalyticalReference } from "../../core/benchmarks/lecture5.benchmark";
 import { ElementStatRecord, SimulationReport, TimeSamplePoint } from "../../core/model/simulation-stats";
 
 export interface VerificationRow {
@@ -27,7 +16,7 @@ export interface VerificationRow {
     selector: "app-results-modal",
     imports: [],
     templateUrl: "./results-modal.component.html",
-    styleUrl: "./results-modal.component.css"
+    styleUrl: "./results-modal.component.css",
 })
 export class ResultsModalComponent implements AfterViewInit, OnDestroy {
     private static readonly MAX_QUEUE_ERROR_PERCENT: number = 15;
@@ -128,14 +117,14 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
             const matchedSimulatedElement: ElementStatRecord | undefined = report.elements.find(
                 (elementRecord: ElementStatRecord): boolean =>
                     elementRecord.type === "Process" &&
-                    elementRecord.name.trim().toLowerCase() === benchmarkKey.trim().toLowerCase()
+                    elementRecord.name.trim().toLowerCase() === benchmarkKey.trim().toLowerCase(),
             );
 
             const queueBenchmarkKey: string = benchmarkKey.replace(/^SMO/i, "Queue");
             const matchedQueueElement: ElementStatRecord | undefined = report.elements.find(
                 (elementRecord: ElementStatRecord): boolean =>
                     elementRecord.type === "Queue" &&
-                    elementRecord.name.trim().toLowerCase() === queueBenchmarkKey.trim().toLowerCase()
+                    elementRecord.name.trim().toLowerCase() === queueBenchmarkKey.trim().toLowerCase(),
             );
 
             let queueErrorPercentage: number = 0;
@@ -149,7 +138,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
 
                 combinedSimulatedRecord = {
                     ...matchedSimulatedElement,
-                    meanQueue: effectiveMeanQueue
+                    meanQueue: effectiveMeanQueue,
                 };
 
                 if (analyticalRef.expectedMeanQueue > 0.001) {
@@ -158,8 +147,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
                             analyticalRef.expectedMeanQueue) *
                         100;
                 } else {
-                    queueErrorPercentage =
-                        Math.abs(effectiveMeanQueue - analyticalRef.expectedMeanQueue) * 100;
+                    queueErrorPercentage = Math.abs(effectiveMeanQueue - analyticalRef.expectedMeanQueue) * 100;
                 }
 
                 if (analyticalRef.expectedUtilization > 0) {
@@ -182,7 +170,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
                 simulated: combinedSimulatedRecord,
                 qErrorPct: queueErrorPercentage,
                 uErrorPct: utilizationErrorPercentage,
-                isWithinTolerance
+                isWithinTolerance,
             });
         }
 
@@ -195,7 +183,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
         }
 
         const elementsWithQueueMetrics: ElementStatRecord[] = report.elements.filter(
-            (elementRecord: ElementStatRecord) => Boolean(elementRecord.hasQueueMetrics)
+            (elementRecord: ElementStatRecord) => Boolean(elementRecord.hasQueueMetrics),
         );
 
         if (elementsWithQueueMetrics.length > 0) {
@@ -205,11 +193,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
         return report.elements.filter((elementRecord: ElementStatRecord) => elementRecord.type === "Process");
     }
 
-    private truncateCanvasText(
-        renderingContext: CanvasRenderingContext2D,
-        text: string,
-        maxWidth: number
-    ): string {
+    private truncateCanvasText(renderingContext: CanvasRenderingContext2D, text: string, maxWidth: number): string {
         if (renderingContext.measureText(text).width <= maxWidth) {
             return text;
         }
@@ -244,7 +228,10 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
         const devicePixelRatioValue: number = window.devicePixelRatio || 1;
         const boundingRect: DOMRect = canvasElement.getBoundingClientRect();
         const canvasWidth: number = Math.max(300, Math.round(boundingRect.width || canvasElement.clientWidth || 800));
-        const canvasHeight: number = Math.max(200, Math.round(boundingRect.height || canvasElement.clientHeight || 320));
+        const canvasHeight: number = Math.max(
+            200,
+            Math.round(boundingRect.height || canvasElement.clientHeight || 320),
+        );
 
         canvasElement.width = canvasWidth * devicePixelRatioValue;
         canvasElement.height = canvasHeight * devicePixelRatioValue;
@@ -267,14 +254,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
         const maxTimeValue: number = Math.max(historySamples[historySamples.length - 1].time, 1);
 
         const seriesElements: ElementStatRecord[] = this.getChartSeriesElements(report);
-        const seriesPalette: string[] = [
-            "#5893d4",
-            "#55a86b",
-            "#d6a656",
-            "#d9736f",
-            "#a791cc",
-            "#7fb3e6"
-        ];
+        const seriesPalette: string[] = ["#5893d4", "#55a86b", "#d6a656", "#d9736f", "#a791cc", "#7fb3e6"];
 
         let maxMetricValue: number = 0.1;
 
@@ -291,8 +271,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
             }
         }
 
-        maxMetricValue =
-            this.chartMetric === "UTILIZATION" ? 1.0 : Math.ceil(maxMetricValue * 1.2 * 10) / 10;
+        maxMetricValue = this.chartMetric === "UTILIZATION" ? 1.0 : Math.ceil(maxMetricValue * 1.2 * 10) / 10;
 
         renderingContext.strokeStyle = "#343841";
         renderingContext.lineWidth = 1;
@@ -369,7 +348,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
             const truncatedLabel: string = this.truncateCanvasText(
                 renderingContext,
                 seriesElement.name,
-                maxLegendTextWidth
+                maxLegendTextWidth,
             );
             renderingContext.fillText(truncatedLabel, paddingLeft + plotWidth + 34, legendY + 6);
         });
@@ -383,11 +362,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
         renderingContext.translate(14, paddingTop + plotHeight / 2);
         renderingContext.rotate(-Math.PI / 2);
         renderingContext.textAlign = "center";
-        renderingContext.fillText(
-            this.chartMetric === "QUEUE" ? "Довжина черги L(t)" : "Завантаження \u03B7(t)",
-            0,
-            0
-        );
+        renderingContext.fillText(this.chartMetric === "QUEUE" ? "Довжина черги L(t)" : "Завантаження \u03B7(t)", 0, 0);
         renderingContext.restore();
     }
 
@@ -403,7 +378,7 @@ export class ResultsModalComponent implements AfterViewInit, OnDestroy {
         }
 
         const reportBlob: Blob = new Blob([JSON.stringify(report, null, 2)], {
-            type: "application/json"
+            type: "application/json",
         });
         const downloadUrl: string = URL.createObjectURL(reportBlob);
         const downloadLinkElement: HTMLAnchorElement = document.createElement("a");

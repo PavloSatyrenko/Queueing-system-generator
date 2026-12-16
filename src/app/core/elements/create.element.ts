@@ -197,8 +197,7 @@ export class Create extends Element {
         }
 
         const heldTransaction: Transaction =
-            this.pendingBlockedTransaction ??
-            new Transaction(this.tcurr, this.entityTypeLabel, 0, 1);
+            this.pendingBlockedTransaction ?? new Transaction(this.tcurr, this.entityTypeLabel, 0, 1);
 
         let selectedRoute: RouteConnection | null = null;
 

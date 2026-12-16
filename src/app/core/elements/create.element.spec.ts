@@ -44,7 +44,7 @@ describe("Create Element", (): void => {
         boundedQueue.applyInitialConditions();
 
         generatorElement.connectTo(boundedQueue, 1.0, 1, 1, "out-0", "in-0", undefined, {
-            mode: "TARGET_FULL"
+            mode: "TARGET_FULL",
         });
 
         generatorElement.initEmission(0);

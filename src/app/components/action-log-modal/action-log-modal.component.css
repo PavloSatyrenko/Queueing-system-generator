@@ -17,7 +17,12 @@
     width: 90vw;
     max-width: 1080px;
     max-height: 86vh;
-    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-family:
+        "Segoe UI",
+        -apple-system,
+        BlinkMacSystemFont,
+        Roboto,
+        sans-serif;
     color: #cfd4dc;
     background: #25282e;
     border: 1px solid #393e47;

@@ -72,9 +72,7 @@ export class FunRand {
             return meanValue;
         }
 
-        const logVariance: number = Math.log(
-            1.0 + (deviationValue * deviationValue) / (meanValue * meanValue),
-        );
+        const logVariance: number = Math.log(1.0 + (deviationValue * deviationValue) / (meanValue * meanValue));
         const logMean: number = Math.log(meanValue) - 0.5 * logVariance;
         const logStandardDeviation: number = Math.sqrt(logVariance);
         const standardNormalValue: number = FunRand.generateStandardNormal();

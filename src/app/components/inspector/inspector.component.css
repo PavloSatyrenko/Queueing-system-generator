@@ -12,7 +12,12 @@
     width: 310px;
     min-height: 0;
     overflow-y: auto;
-    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-family:
+        "Segoe UI",
+        -apple-system,
+        BlinkMacSystemFont,
+        Roboto,
+        sans-serif;
     user-select: none;
     background-color: #25282e;
     border-left: 1px solid #393e47;

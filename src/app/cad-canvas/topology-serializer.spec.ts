@@ -45,7 +45,8 @@ describe("TopologySerializer", (): void => {
             [firstEdge, secondEdge, thirdEdge],
         );
 
-        expect(exportedJson).toContain("\"Infinity\"");
+        // eslint-disable-next-line quotes
+        expect(exportedJson).toContain('"Infinity"');
 
         const importedTopology: TopologyData = TopologySerializer.importFromJson(exportedJson);
 
@@ -59,7 +60,8 @@ describe("TopologySerializer", (): void => {
 
     it("should throw on invalid JSON structure and compile valid visual topology to runnable Model", (): void => {
         expect((): void => {
-            TopologySerializer.importFromJson("{\"invalid\": true}");
+            // eslint-disable-next-line quotes
+            TopologySerializer.importFromJson('{"invalid": true}');
         }).toThrow();
 
         const createNode: VisualNode = new VisualNode("node-c", 1, "Create", "Arrivals", 0, 0, {
@@ -84,10 +86,7 @@ describe("TopologySerializer", (): void => {
         ];
 
         const compiledResult: { model: Model; elementMap: Map<string, Element> } =
-            TopologySerializer.compileToDomainModel(
-                [createNode, queueNode, processNode, disposeNode],
-                edgesList,
-            );
+            TopologySerializer.compileToDomainModel([createNode, queueNode, processNode, disposeNode], edgesList);
 
         expect(compiledResult.elementMap.size).toBe(4);
 
@@ -179,10 +178,42 @@ describe("TopologySerializer", (): void => {
                     { id: "d1", type: "Dispose", name: "Sink", x: 200, y: 0, params: {} },
                 ],
                 edges: [
-                    { id: "e-valid", sourceNodeId: "c1", targetNodeId: "d1", sourcePortId: "out-0", targetPortId: "in-0", probability: 1, priority: 1 },
-                    { id: "e-dup", sourceNodeId: "c1", targetNodeId: "d1", sourcePortId: "out-0", targetPortId: "in-0", probability: 1, priority: 1 },
-                    { id: "e-rev", sourceNodeId: "d1", targetNodeId: "c1", sourcePortId: "out-0", targetPortId: "in-0", probability: 1, priority: 1 },
-                    { id: "e-ghost", sourceNodeId: "c1", targetNodeId: "missing", sourcePortId: "out-0", targetPortId: "in-0", probability: 1, priority: 1 },
+                    {
+                        id: "e-valid",
+                        sourceNodeId: "c1",
+                        targetNodeId: "d1",
+                        sourcePortId: "out-0",
+                        targetPortId: "in-0",
+                        probability: 1,
+                        priority: 1,
+                    },
+                    {
+                        id: "e-dup",
+                        sourceNodeId: "c1",
+                        targetNodeId: "d1",
+                        sourcePortId: "out-0",
+                        targetPortId: "in-0",
+                        probability: 1,
+                        priority: 1,
+                    },
+                    {
+                        id: "e-rev",
+                        sourceNodeId: "d1",
+                        targetNodeId: "c1",
+                        sourcePortId: "out-0",
+                        targetPortId: "in-0",
+                        probability: 1,
+                        priority: 1,
+                    },
+                    {
+                        id: "e-ghost",
+                        sourceNodeId: "c1",
+                        targetNodeId: "missing",
+                        sourcePortId: "out-0",
+                        targetPortId: "in-0",
+                        probability: 1,
+                        priority: 1,
+                    },
                 ],
             }),
         );

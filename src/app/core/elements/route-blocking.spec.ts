@@ -41,9 +41,9 @@ describe("RouteBlockingEvaluator", (): void => {
 
         const targetFullConfig: RouteBlockingConfig = { mode: "TARGET_FULL" };
 
-        expect(
-            RouteBlockingEvaluator.isRouteBlocked(targetFullConfig, busyTarget, 5, undefined, [busyTarget]),
-        ).toBe(true);
+        expect(RouteBlockingEvaluator.isRouteBlocked(targetFullConfig, busyTarget, 5, undefined, [busyTarget])).toBe(
+            true,
+        );
 
         const queueCompareConfig: RouteBlockingConfig = {
             mode: "QUEUE_COMPARE",
@@ -51,9 +51,9 @@ describe("RouteBlockingEvaluator", (): void => {
             threshold: 3,
         };
 
-        expect(
-            RouteBlockingEvaluator.isRouteBlocked(queueCompareConfig, busyTarget, 5, undefined, [busyTarget]),
-        ).toBe(true);
+        expect(RouteBlockingEvaluator.isRouteBlocked(queueCompareConfig, busyTarget, 5, undefined, [busyTarget])).toBe(
+            true,
+        );
 
         const channelCompareConfig: RouteBlockingConfig = {
             mode: "CHANNEL_COMPARE",
@@ -76,25 +76,17 @@ describe("RouteBlockingEvaluator", (): void => {
         };
 
         expect(
-            RouteBlockingEvaluator.isRouteBlocked(
-                typeFilterConfig,
+            RouteBlockingEvaluator.isRouteBlocked(typeFilterConfig, destinationElement, 1, vipTransaction, [
                 destinationElement,
-                1,
-                vipTransaction,
-                [destinationElement],
-            ),
+            ]),
         ).toBe(false);
 
         const regularTransaction: Transaction = new Transaction(0, "Regular", 1, 1);
 
         expect(
-            RouteBlockingEvaluator.isRouteBlocked(
-                typeFilterConfig,
+            RouteBlockingEvaluator.isRouteBlocked(typeFilterConfig, destinationElement, 1, regularTransaction, [
                 destinationElement,
-                1,
-                regularTransaction,
-                [destinationElement],
-            ),
+            ]),
         ).toBe(true);
     });
 
@@ -130,7 +122,8 @@ describe("RouteBlockingEvaluator", (): void => {
         );
         const invalidEmptyResult: ExpressionValidationResult = RouteBlockingEvaluator.validateExpression("   ");
         const invalidSyntaxResult: ExpressionValidationResult = RouteBlockingEvaluator.validateExpression("q(QueueA +");
-        const invalidNumberResult: ExpressionValidationResult = RouteBlockingEvaluator.validateExpression("q() > 1.2.3");
+        const invalidNumberResult: ExpressionValidationResult =
+            RouteBlockingEvaluator.validateExpression("q() > 1.2.3");
         const invalidDotResult: ExpressionValidationResult = RouteBlockingEvaluator.validateExpression("q() > .");
 
         expect(validResult.valid).toBe(true);

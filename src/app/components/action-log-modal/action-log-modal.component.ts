@@ -1,24 +1,19 @@
 import { Component, Signal, computed, inject } from "@angular/core";
 import { SimulationEventPayload } from "../../core/elements/element.base";
-import {
-    SimulationActionLogEntry,
-    SimulationControllerService
-} from "../../services/simulation-controller.service";
+import { SimulationActionLogEntry, SimulationControllerService } from "../../services/simulation-controller.service";
 
 @Component({
     selector: "app-action-log-modal",
     imports: [],
     templateUrl: "./action-log-modal.component.html",
-    styleUrl: "./action-log-modal.component.css"
+    styleUrl: "./action-log-modal.component.css",
 })
 export class ActionLogModalComponent {
     public readonly simService: SimulationControllerService = inject(SimulationControllerService);
 
-    public readonly displayedEntries: Signal<SimulationActionLogEntry[]> = computed(
-        (): SimulationActionLogEntry[] => {
-            return [...this.simService.actionLogEntries()].reverse();
-        }
-    );
+    public readonly displayedEntries: Signal<SimulationActionLogEntry[]> = computed((): SimulationActionLogEntry[] => {
+        return [...this.simService.actionLogEntries()].reverse();
+    });
 
     public onCloseModal(): void {
         this.simService.closeActionLogModal();

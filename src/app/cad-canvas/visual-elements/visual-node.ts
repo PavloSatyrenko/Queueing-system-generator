@@ -240,7 +240,8 @@ export class VisualNode {
             canvasContext.fillText(rightBadgeText, this.x + this.width - 8, this.y + 16);
         }
 
-        canvasContext.font = "600 11.5px \"Segoe UI\", Roboto, sans-serif";
+        // eslint-disable-next-line quotes
+        canvasContext.font = '600 11.5px "Segoe UI", Roboto, sans-serif';
         canvasContext.fillStyle = themeConfig.node.textTitle;
         canvasContext.textAlign = "left";
 
@@ -363,7 +364,11 @@ export class VisualNode {
         canvasContext.font = "9px monospace";
         canvasContext.fillStyle = "#787f8c";
         canvasContext.textAlign = "center";
-        canvasContext.fillText(`max = ${maximumQueueLabel}`, this.x + this.width / 2, centerY + queueBoxHeight / 2 + 10);
+        canvasContext.fillText(
+            `max = ${maximumQueueLabel}`,
+            this.x + this.width / 2,
+            centerY + queueBoxHeight / 2 + 10,
+        );
 
         canvasContext.strokeStyle = "#8a919e";
         canvasContext.lineWidth = 1.5;
@@ -476,7 +481,8 @@ export class VisualNode {
             canvasContext.lineWidth = isBlocked || isServing ? 2 : 1.5;
             canvasContext.stroke();
 
-            canvasContext.font = "bold 11px \"Segoe UI\", sans-serif";
+            // eslint-disable-next-line quotes
+            canvasContext.font = 'bold 11px "Segoe UI", sans-serif';
             canvasContext.fillStyle = isBlocked ? "#e5cf6b" : isServing ? "#6ab87e" : "#cfd4dc";
             canvasContext.textAlign = "center";
             canvasContext.fillText(isBlocked ? "П1*" : "П1", centerX, centerY + 4);
@@ -738,7 +744,8 @@ export class VisualNode {
         canvasContext.lineWidth = 1.6;
         canvasContext.stroke();
 
-        canvasContext.font = "bold 13px Georgia, \"Times New Roman\", serif";
+        // eslint-disable-next-line quotes
+        canvasContext.font = 'bold 13px Georgia, "Times New Roman", serif';
         canvasContext.fillStyle = isBlocked ? "#e5cf6b" : "#6ab87e";
         canvasContext.textAlign = "center";
         canvasContext.fillText("λ", generatorCenterX, centerY + 4.5);
@@ -816,15 +823,15 @@ export class VisualNode {
         for (const port of portsList) {
             canvasContext.beginPath();
             canvasContext.arc(port.x, port.y, portRadius, 0, Math.PI * 2);
-            canvasContext.fillStyle =
-                port.type === "in" ? CANVAS_THEME.port.inputFill : CANVAS_THEME.port.outputFill;
+            canvasContext.fillStyle = port.type === "in" ? CANVAS_THEME.port.inputFill : CANVAS_THEME.port.outputFill;
             canvasContext.fill();
             canvasContext.lineWidth = 2;
             canvasContext.strokeStyle = CANVAS_THEME.port.border;
             canvasContext.stroke();
 
             if (port.label && port.type === "out") {
-                canvasContext.font = "9px \"Segoe UI\", sans-serif";
+                // eslint-disable-next-line quotes
+                canvasContext.font = '9px "Segoe UI", sans-serif';
                 canvasContext.fillStyle = CANVAS_THEME.node.textSubtitle;
                 canvasContext.textAlign = "right";
                 canvasContext.fillText(port.label, port.x - 7, port.y + 3);
@@ -866,12 +873,7 @@ export class VisualNode {
             originY + rectHeight,
         );
         canvasContext.lineTo(originX + bottomLeftRadius, originY + rectHeight);
-        canvasContext.quadraticCurveTo(
-            originX,
-            originY + rectHeight,
-            originX,
-            originY + rectHeight - bottomLeftRadius,
-        );
+        canvasContext.quadraticCurveTo(originX, originY + rectHeight, originX, originY + rectHeight - bottomLeftRadius);
         canvasContext.lineTo(originX, originY + topLeftRadius);
         canvasContext.quadraticCurveTo(originX, originY, originX + topLeftRadius, originY);
         canvasContext.closePath();

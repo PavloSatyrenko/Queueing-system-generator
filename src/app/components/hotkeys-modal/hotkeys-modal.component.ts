@@ -5,7 +5,7 @@ import { HotkeyService } from "../../services/hotkey.service";
     selector: "app-hotkeys-modal",
     imports: [],
     templateUrl: "./hotkeys-modal.component.html",
-    styleUrl: "./hotkeys-modal.component.css"
+    styleUrl: "./hotkeys-modal.component.css",
 })
 export class HotkeysModalComponent {
     public readonly hotkeyService: HotkeyService = inject(HotkeyService);

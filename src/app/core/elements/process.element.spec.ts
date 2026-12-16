@@ -44,7 +44,7 @@ describe("Process Element", (): void => {
         fullDownstreamQueue.applyInitialConditions();
 
         upstreamServer.connectTo(fullDownstreamQueue, 1.0, 1, 1, "out-0", "in-0", undefined, {
-            mode: "TARGET_FULL"
+            mode: "TARGET_FULL",
         });
 
         upstreamServer.inAct(new Transaction(0, "Part"));

@@ -650,7 +650,8 @@ export class RouteBlockingEvaluator {
                 continue;
             }
 
-            if (currentChar === "\"" || currentChar === "'") {
+            // eslint-disable-next-line quotes
+            if (currentChar === '"' || currentChar === "'") {
                 const quoteCharacter: string = currentChar;
                 cursorIndex += 1;
                 let stringBuffer: string = "";
