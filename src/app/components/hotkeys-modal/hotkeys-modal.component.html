@@ -4,7 +4,9 @@
             <div class="modal-header">
                 <div class="modal-title-group">
                     <h2>Довідка та гарячі клавіші</h2>
-                    <span class="subtitle">Керування редактором, симуляцією та синтаксис виразів блокування B(S, t)</span>
+                    <span class="subtitle"
+                        >Керування редактором, симуляцією та синтаксис виразів блокування B(S, t)</span
+                    >
                 </div>
                 <button class="btn-close" (click)="onCloseModal()">&times;</button>
             </div>
@@ -37,9 +39,12 @@
                         <h3>Парсер виразів блокування B(S, t)</h3>
                         <p class="parser-docs-intro">
                             Використовується у параметрах маршрутного зв'язку в режимі
-                            <strong>«Логічний вираз B(S, t)»</strong>. Якщо вираз повертає ненульове значення
-                            (<code class="expr-code">1</code> або <code class="expr-code">true</code>), маршрут
-                            <strong>заблоковано</strong>; якщо <code class="expr-code">0</code> (<code class="expr-code">false</code>) —
+                            <strong>«Логічний вираз B(S, t)»</strong>. Якщо вираз повертає ненульове значення (<code
+                                class="expr-code"
+                                >1</code
+                            >
+                            або <code class="expr-code">true</code>), маршрут <strong>заблоковано</strong>; якщо
+                            <code class="expr-code">0</code> (<code class="expr-code">false</code>) —
                             <strong>відкрито</strong>. Регістр імен змінних та функцій не має значення.
                         </p>
                     </div>
@@ -55,7 +60,10 @@
                                         <code class="expr-badge">Q(x) / L(x)</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Довжина черги вузла <code class="expr-code">x</code> (для обробника — з вхідними чергами)</span>
+                                        <span
+                                            >Довжина черги вузла <code class="expr-code">x</code> (для обробника — з
+                                            вхідними чергами)</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -63,7 +71,10 @@
                                         <code class="expr-badge">max(x) / Lmax(x)</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Максимальна місткість черги (<code class="expr-code">Infinity</code> без обмеження)</span>
+                                        <span
+                                            >Максимальна місткість черги (<code class="expr-code">Infinity</code> без
+                                            обмеження)</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -87,7 +98,11 @@
                                         <code class="expr-badge">free(x)</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Кількість вільних каналів (<code class="expr-code">channels - busy - blocked</code>)</span>
+                                        <span
+                                            >Кількість вільних каналів (<code class="expr-code"
+                                                >channels - busy - blocked</code
+                                            >)</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -103,7 +118,10 @@
                                         <code class="expr-badge">full(x)</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Повертає <code class="expr-code">1</code>, якщо вузол не може прийняти заявку</span>
+                                        <span
+                                            >Повертає <code class="expr-code">1</code>, якщо вузол не може прийняти
+                                            заявку</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -111,7 +129,11 @@
                                         <code class="expr-badge">Аргумент x</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Назва в лапках (<code class="expr-code">"Process 1"</code>), ідентифікатор, числовий <code class="expr-code">id</code> або порожньо <code class="expr-code">()</code> для цільового вузла</span>
+                                        <span
+                                            >Назва в лапках (<code class="expr-code">"Process 1"</code>), ідентифікатор,
+                                            числовий <code class="expr-code">id</code> або порожньо
+                                            <code class="expr-code">()</code> для цільового вузла</span
+                                        >
                                     </div>
                                 </div>
                             </div>
@@ -135,7 +157,10 @@
                                         <code class="expr-badge">typeId</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Ідентифікатор типу поточної заявки (за замовч. <code class="expr-code">1</code>)</span>
+                                        <span
+                                            >Ідентифікатор типу поточної заявки (за замовч.
+                                            <code class="expr-code">1</code>)</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -143,7 +168,10 @@
                                         <code class="expr-badge">priority</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Пріоритет поточної заявки (за замовч. <code class="expr-code">0</code>)</span>
+                                        <span
+                                            >Пріоритет поточної заявки (за замовч.
+                                            <code class="expr-code">0</code>)</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -151,7 +179,12 @@
                                         <code class="expr-badge">Q, max, busy, free</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Без дужок (також <code class="expr-code">L</code>, <code class="expr-code">Lmax</code>, <code class="expr-code">K</code>, <code class="expr-code">channels</code>, <code class="expr-code">M</code>, <code class="expr-code">blocked</code>) — для цільового вузла</span>
+                                        <span
+                                            >Без дужок (також <code class="expr-code">L</code>,
+                                            <code class="expr-code">Lmax</code>, <code class="expr-code">K</code>,
+                                            <code class="expr-code">channels</code>, <code class="expr-code">M</code>,
+                                            <code class="expr-code">blocked</code>) — для цільового вузла</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -159,7 +192,10 @@
                                         <code class="expr-badge">true / false</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Логічні константи (<code class="expr-code">1</code> та <code class="expr-code">0</code>)</span>
+                                        <span
+                                            >Логічні константи (<code class="expr-code">1</code> та
+                                            <code class="expr-code">0</code>)</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -188,7 +224,7 @@
                                 </div>
                                 <div class="shortcut-row">
                                     <div class="keys-cell">
-                                        <code class="expr-badge">!  -</code>
+                                        <code class="expr-badge">! -</code>
                                     </div>
                                     <div class="description-cell">
                                         <span>Логічне заперечення «НЕ» та унарний мінус</span>
@@ -196,15 +232,18 @@
                                 </div>
                                 <div class="shortcut-row">
                                     <div class="keys-cell">
-                                        <code class="expr-badge">*  /  %</code>
+                                        <code class="expr-badge">* / %</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Множення, ділення, остача (ділення на <code class="expr-code">0</code> дає <code class="expr-code">0</code>)</span>
+                                        <span
+                                            >Множення, ділення, остача (ділення на <code class="expr-code">0</code> дає
+                                            <code class="expr-code">0</code>)</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
                                     <div class="keys-cell">
-                                        <code class="expr-badge">+  -</code>
+                                        <code class="expr-badge">+ -</code>
                                     </div>
                                     <div class="description-cell">
                                         <span>Додавання та віднімання</span>
@@ -212,7 +251,7 @@
                                 </div>
                                 <div class="shortcut-row">
                                     <div class="keys-cell">
-                                        <code class="expr-badge">&lt;  &lt;=  &gt;  &gt;=</code>
+                                        <code class="expr-badge">&lt; &lt;= &gt; &gt;=</code>
                                     </div>
                                     <div class="description-cell">
                                         <span>Числові порівняння</span>
@@ -220,7 +259,7 @@
                                 </div>
                                 <div class="shortcut-row">
                                     <div class="keys-cell">
-                                        <code class="expr-badge">==  !=</code>
+                                        <code class="expr-badge">== !=</code>
                                     </div>
                                     <div class="description-cell">
                                         <span>Перевірка рівності та нерівності</span>
@@ -228,7 +267,7 @@
                                 </div>
                                 <div class="shortcut-row">
                                     <div class="keys-cell">
-                                        <code class="expr-badge">&amp;&amp;  ||</code>
+                                        <code class="expr-badge">&amp;&amp; ||</code>
                                     </div>
                                     <div class="description-cell">
                                         <span>Логічні «І» та «АБО»</span>
@@ -255,7 +294,10 @@
                                         <code class="expr-badge">full("P1") || free("P2") == 0</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Блок, якщо <code class="expr-code">P1</code> заповнений або в <code class="expr-code">P2</code> немає вільних каналів</span>
+                                        <span
+                                            >Блок, якщо <code class="expr-code">P1</code> заповнений або в
+                                            <code class="expr-code">P2</code> немає вільних каналів</span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -263,7 +305,10 @@
                                         <code class="expr-badge">typeId != 1 &amp;&amp; t &lt; 100</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Пропускати лише заявки типу <code class="expr-code">1</code> до моменту часу <code class="expr-code">100</code></span>
+                                        <span
+                                            >Пропускати лише заявки типу <code class="expr-code">1</code> до моменту
+                                            часу <code class="expr-code">100</code></span
+                                        >
                                     </div>
                                 </div>
                                 <div class="shortcut-row">
@@ -271,7 +316,11 @@
                                         <code class="expr-badge">Q("Q1") + Q("Q2") &gt; 10</code>
                                     </div>
                                     <div class="description-cell">
-                                        <span>Блок, якщо сумарна довжина черг <code class="expr-code">Q1</code> та <code class="expr-code">Q2</code> більша за <code class="expr-code">10</code></span>
+                                        <span
+                                            >Блок, якщо сумарна довжина черг <code class="expr-code">Q1</code> та
+                                            <code class="expr-code">Q2</code> більша за
+                                            <code class="expr-code">10</code></span
+                                        >
                                     </div>
                                 </div>
                             </div>
@@ -281,7 +330,10 @@
             </div>
 
             <div class="modal-footer">
-                <span class="footer-hint">Натисніть <kbd class="inline-kbd">Esc</kbd> або <kbd class="inline-kbd">?</kbd>, щоб закрити вікно</span>
+                <span class="footer-hint"
+                    >Натисніть <kbd class="inline-kbd">Esc</kbd>, <kbd class="inline-kbd">/</kbd> або
+                    <kbd class="inline-kbd">?</kbd>, щоб закрити вікно</span
+                >
                 <button class="btn btn-primary" (click)="onCloseModal()">Закрити</button>
             </div>
         </div>

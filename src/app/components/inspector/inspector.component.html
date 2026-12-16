@@ -133,10 +133,7 @@
                                             [(ngModel)]="item.probability"
                                             (ngModelChange)="onParamChange()"
                                         />
-                                        <button
-                                            class="btn-remove-icon"
-                                            (click)="removeTypeDistributionEntry($index)"
-                                        >
+                                        <button class="btn-remove-icon" (click)="removeTypeDistributionEntry($index)">
                                             &times;
                                         </button>
                                     </div>
@@ -169,12 +166,10 @@
                                     <span
                                         class="sum-badge"
                                         [class.valid]="
-                                            outgoingProbabilitiesSum() >= 0.999 &&
-                                            outgoingProbabilitiesSum() <= 1.001
+                                            outgoingProbabilitiesSum() >= 0.999 && outgoingProbabilitiesSum() <= 1.001
                                         "
                                         [class.invalid]="
-                                            outgoingProbabilitiesSum() < 0.999 ||
-                                            outgoingProbabilitiesSum() > 1.001
+                                            outgoingProbabilitiesSum() < 0.999 || outgoingProbabilitiesSum() > 1.001
                                         "
                                     >
                                         &sum; = {{ outgoingProbabilitiesSum().toFixed(2) }}
@@ -183,7 +178,9 @@
 
                                 @for (edge of outgoingEdges(); track edge.id) {
                                     <div class="route-item">
-                                        <span class="route-target">&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span>
+                                        <span class="route-target"
+                                            >&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span
+                                        >
                                         <div class="route-prob-input">
                                             @if (hasEdgeBlockingRule(edge)) {
                                                 <button
@@ -230,7 +227,9 @@
                                 </div>
                                 @for (edge of outgoingEdges(); track edge.id) {
                                     <div class="route-item">
-                                        <span class="route-target">&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span>
+                                        <span class="route-target"
+                                            >&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span
+                                        >
                                         <div class="route-prob-input">
                                             <label>prio:</label>
                                             <input
@@ -334,7 +333,6 @@
                         <input
                             type="number"
                             min="1"
-                            max="64"
                             [(ngModel)]="node.params['channelsCount']"
                             (ngModelChange)="onParamChange()"
                         />
@@ -445,10 +443,7 @@
                                             [ngModel]="entry.delay"
                                             (ngModelChange)="setDelayByTypeEntry(entry.typeId, $event)"
                                         />
-                                        <button
-                                            class="btn-remove-icon"
-                                            (click)="removeDelayByTypeEntry(entry.typeId)"
-                                        >
+                                        <button class="btn-remove-icon" (click)="removeDelayByTypeEntry(entry.typeId)">
                                             &times;
                                         </button>
                                     </div>
@@ -481,12 +476,10 @@
                                     <span
                                         class="sum-badge"
                                         [class.valid]="
-                                            outgoingProbabilitiesSum() >= 0.999 &&
-                                            outgoingProbabilitiesSum() <= 1.001
+                                            outgoingProbabilitiesSum() >= 0.999 && outgoingProbabilitiesSum() <= 1.001
                                         "
                                         [class.invalid]="
-                                            outgoingProbabilitiesSum() < 0.999 ||
-                                            outgoingProbabilitiesSum() > 1.001
+                                            outgoingProbabilitiesSum() < 0.999 || outgoingProbabilitiesSum() > 1.001
                                         "
                                     >
                                         &sum; = {{ outgoingProbabilitiesSum().toFixed(2) }}
@@ -495,7 +488,9 @@
 
                                 @for (edge of outgoingEdges(); track edge.id) {
                                     <div class="route-item">
-                                        <span class="route-target">&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span>
+                                        <span class="route-target"
+                                            >&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span
+                                        >
                                         <div class="route-prob-input">
                                             @if (hasEdgeBlockingRule(edge)) {
                                                 <button
@@ -542,7 +537,9 @@
                                 </div>
                                 @for (edge of outgoingEdges(); track edge.id) {
                                     <div class="route-item">
-                                        <span class="route-target">&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span>
+                                        <span class="route-target"
+                                            >&rarr; {{ getTargetNodeName(edge.targetNodeId) }}</span
+                                        >
                                         <div class="route-prob-input">
                                             <label>prio:</label>
                                             <input
@@ -655,9 +652,7 @@
             <button class="btn-delete" (click)="onDeleteSelected()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polyline points="3 6 5 6 21 6"></polyline>
-                    <path
-                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-                    ></path>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                 </svg>
                 <span>Видалити елемент</span>
             </button>
@@ -793,10 +788,7 @@
                 @if (isEdgeBlockingAllowed(edge)) {
                     <div class="form-row">
                         <label>Умова блокування (B = 1 &rarr; закрито)</label>
-                        <select
-                            [(ngModel)]="edge.blocking.mode"
-                            (ngModelChange)="onEdgeBlockingModeChange(edge)"
-                        >
+                        <select [(ngModel)]="edge.blocking.mode" (ngModelChange)="onEdgeBlockingModeChange(edge)">
                             <option value="NONE">Без блокування (завжди відкритий)</option>
                             <option value="TARGET_FULL">Ціль заповнена (!canAccept)</option>
                             <option value="QUEUE_COMPARE">Черга вузла Q(X) ...</option>
@@ -821,10 +813,7 @@
                 ) {
                     <div class="form-row">
                         <label>Вузол спостереження (X)</label>
-                        <select
-                            [(ngModel)]="edge.blocking.targetNodeId"
-                            (ngModelChange)="onEdgeParamChange(edge)"
-                        >
+                        <select [(ngModel)]="edge.blocking.targetNodeId" (ngModelChange)="onEdgeParamChange(edge)">
                             @for (targetCandidate of conditionTargetNodes(); track targetCandidate.id) {
                                 <option [value]="targetCandidate.id">{{ targetCandidate.name }}</option>
                             }
@@ -833,10 +822,7 @@
 
                     <div class="form-row">
                         <label>Оператор порівняння</label>
-                        <select
-                            [(ngModel)]="edge.blocking.operator"
-                            (ngModelChange)="onEdgeParamChange(edge)"
-                        >
+                        <select [(ngModel)]="edge.blocking.operator" (ngModelChange)="onEdgeParamChange(edge)">
                             <option value="<">&lt; (менше)</option>
                             <option value="<=">&le; (менше або рівне)</option>
                             <option value="==">== (дорівнює)</option>
@@ -881,10 +867,7 @@
                     <div class="form-row">
                         <label>Умова блокування для typeId</label>
                         <div class="buffer-capacity-control">
-                            <select
-                                [(ngModel)]="edge.blocking.operator"
-                                (ngModelChange)="onEdgeParamChange(edge)"
-                            >
+                            <select [(ngModel)]="edge.blocking.operator" (ngModelChange)="onEdgeParamChange(edge)">
                                 <option value="!=">!= (блокувати крім)</option>
                                 <option value="==">== (блокувати тип)</option>
                             </select>
@@ -927,9 +910,7 @@
             <button class="btn-delete" (click)="onDeleteSelected()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polyline points="3 6 5 6 21 6"></polyline>
-                    <path
-                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-                    ></path>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                 </svg>
                 <span>Видалити зв'язок</span>
             </button>
@@ -974,9 +955,7 @@
             <button class="btn-delete" (click)="onDeleteSelected()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polyline points="3 6 5 6 21 6"></polyline>
-                    <path
-                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-                    ></path>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                 </svg>
                 <span>Видалити вибрані ({{ selectedNodes().length }})</span>
             </button>
@@ -984,9 +963,7 @@
     } @else {
         <div class="empty-state">
             <span class="empty-title">Нічого не вибрано</span>
-            <p class="empty-desc">
-                Клацніть на блок або стрілку на схемі, щоб переглянути та змінити параметри.
-            </p>
+            <p class="empty-desc">Клацніть на блок або стрілку на схемі, щоб переглянути та змінити параметри.</p>
         </div>
     }
 </aside>

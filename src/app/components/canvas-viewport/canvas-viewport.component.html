@@ -1,9 +1,5 @@
 <div class="viewport-container">
-    <div
-        class="canvas-stage"
-        (dragover)="onDragOver($event)"
-        (drop)="onDrop($event)"
-    >
+    <div class="canvas-stage" (dragover)="onDragOver($event)" (drop)="onDrop($event)">
         <canvas #canvasRef class="cad-canvas"></canvas>
 
         <div class="hud-overlay top-left">
@@ -48,7 +44,9 @@
     <div class="status-bar">
         <div class="status-left">
             <span class="status-marker"></span>
-            <span class="status-message">{{ canvasState.connectionWarning() || simService.lastEventDescription() }}</span>
+            <span class="status-message">{{
+                canvasState.connectionWarning() || simService.lastEventDescription()
+            }}</span>
         </div>
 
         <div class="status-right">
@@ -58,7 +56,7 @@
             <span class="hint-sep">|</span>
             <span>Del: Видалити</span>
             <span class="hint-sep">|</span>
-            <span>?: Довідка</span>
+            <span>/ або ?: Довідка</span>
         </div>
     </div>
 </div>
