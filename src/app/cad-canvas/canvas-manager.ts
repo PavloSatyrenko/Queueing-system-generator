@@ -156,9 +156,11 @@ export class CanvasManager {
         this.pendingSingleSelectNode = null;
         this.isSelectingBox = false;
         this.selectionBoxBaseNodeIds.clear();
+        this.isDraftingEdge = false;
+        this.draftSourcePort = null;
+        this.candidateTargetPort = null;
         this.clearSelection();
         this.markRoutingDirty();
-        this.requestRender();
     }
 
     public rebuildNodesMap(): void {
@@ -204,6 +206,7 @@ export class CanvasManager {
         this.edges = this.edges.filter(
             (visualEdge: VisualEdge) => visualEdge.sourceNodeId !== nodeId && visualEdge.targetNodeId !== nodeId,
         );
+        this.pruneOrphanedParticles();
         this.nodesMap.delete(nodeId);
         this.cleanupReferencesToDeletedNodes(new Set<string>([nodeId]));
 
@@ -267,6 +270,7 @@ export class CanvasManager {
             (visualEdge: VisualEdge) =>
                 !selectedIdsSet.has(visualEdge.sourceNodeId) && !selectedIdsSet.has(visualEdge.targetNodeId),
         );
+        this.pruneOrphanedParticles();
 
         for (const removedNodeId of selectedNodeIds) {
             this.nodesMap.delete(removedNodeId);
@@ -359,10 +363,7 @@ export class CanvasManager {
         return { valid: true };
     }
 
-    private resolveDirectionalEndpoints(
-        draftPort: VisualPort,
-        targetPort: VisualPort,
-    ): DirectionalConnectionEndpoints {
+    private resolveDirectionalEndpoints(draftPort: VisualPort, targetPort: VisualPort): DirectionalConnectionEndpoints {
         const isStartingFromOutput: boolean = draftPort.type === "out";
 
         return {
@@ -461,6 +462,9 @@ export class CanvasManager {
         }
 
         this.edges = this.edges.filter((visualEdge: VisualEdge) => visualEdge.id !== edgeId);
+        this.particles = this.particles.filter(
+            (activeParticle: VisualParticle): boolean => activeParticle.edgeId !== edgeId,
+        );
 
         if (this.hoveredEdge && this.hoveredEdge.id === edgeId) {
             this.hoveredEdge = null;
@@ -490,6 +494,20 @@ export class CanvasManager {
 
     public getParticleSpeedMultiplier(): number {
         return this.particleSpeedMultiplier;
+    }
+
+    private pruneOrphanedParticles(): void {
+        if (this.particles.length === 0) {
+            return;
+        }
+
+        const activeEdgeIds: Set<string> = new Set<string>(
+            this.edges.map((visualEdge: VisualEdge): string => visualEdge.id),
+        );
+
+        this.particles = this.particles.filter((activeParticle: VisualParticle): boolean =>
+            activeEdgeIds.has(activeParticle.edgeId),
+        );
     }
 
     public spawnParticle(sourceNodeId: string, targetNodeId: string, color: string = CANVAS_THEME.particle.fill): void {

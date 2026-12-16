@@ -285,6 +285,7 @@ export class SimulationControllerService implements OnDestroy {
 
     public runFast(): void {
         this.clearExecutionTimers();
+        this.canvasState.canvasManager.particles = [];
 
         if (this.isRunning()) {
             this.mode.set("BATCH");

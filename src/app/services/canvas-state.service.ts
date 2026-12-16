@@ -169,14 +169,7 @@ export class CanvasStateService implements OnDestroy {
     }
 
     public clearAll(): void {
-        this.canvasManager.nodes = [];
-        this.canvasManager.edges = [];
-        this.canvasManager.rebuildNodesMap();
-        this.canvasManager.hoveredNode = null;
-        this.canvasManager.hoveredEdge = null;
-        this.canvasManager.hoveredPort = null;
-        this.canvasManager.clearSelection();
-        this.canvasManager.particles = [];
+        this.canvasManager.setTopology([], []);
         this.nodesCount.set(0);
         this.edgesCount.set(0);
         this.notifyTopologyDataChanged();
@@ -258,32 +251,32 @@ export class CanvasStateService implements OnDestroy {
         );
         const importedEdges: VisualEdge[] = parsedTopology.edges.map(
             (edgeData: TopologyData["edges"][number]): VisualEdge => {
-            const createdEdge: VisualEdge = new VisualEdge(
-                edgeData.id,
-                edgeData.sourceNodeId,
-                edgeData.targetNodeId,
-                edgeData.sourcePortId,
-                edgeData.targetPortId,
-                Number(edgeData.probability ?? 1.0),
-                Number(edgeData.priority ?? 1),
-                Number(edgeData.outputEntitiesCount ?? 1),
-                undefined,
-                Number(edgeData.inputEntitiesCount ?? 1),
-            );
+                const createdEdge: VisualEdge = new VisualEdge(
+                    edgeData.id,
+                    edgeData.sourceNodeId,
+                    edgeData.targetNodeId,
+                    edgeData.sourcePortId,
+                    edgeData.targetPortId,
+                    Number(edgeData.probability ?? 1.0),
+                    Number(edgeData.priority ?? 1),
+                    Number(edgeData.outputEntitiesCount ?? 1),
+                    undefined,
+                    Number(edgeData.inputEntitiesCount ?? 1),
+                );
 
-            if (
-                edgeData.mutateTypeId !== undefined &&
-                edgeData.mutateTypeId !== null &&
-                Number.isFinite(Number(edgeData.mutateTypeId))
-            ) {
-                createdEdge.mutateTypeId = Number(edgeData.mutateTypeId);
-            }
+                if (
+                    edgeData.mutateTypeId !== undefined &&
+                    edgeData.mutateTypeId !== null &&
+                    Number.isFinite(Number(edgeData.mutateTypeId))
+                ) {
+                    createdEdge.mutateTypeId = Number(edgeData.mutateTypeId);
+                }
 
-            if (edgeData.blocking) {
-                createdEdge.blocking = { ...edgeData.blocking };
-            }
+                if (edgeData.blocking) {
+                    createdEdge.blocking = { ...edgeData.blocking };
+                }
 
-            return createdEdge;
+                return createdEdge;
             },
         );
 
